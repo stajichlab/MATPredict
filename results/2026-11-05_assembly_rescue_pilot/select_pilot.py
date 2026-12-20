@@ -1,8 +1,12 @@
 """Stratified pilot selection (run on the HPCC): runs the k-mer typing could not call, with and without a truth, runs called `both`, and controls.
 Inputs: wave1/wave2 results_all_final.tsv and gates_final.tsv (copied beside this script as wave1_*.tsv, wave2_*.tsv); samples.csv of the BFD for a taxid per species.
 Output: pilot_runs.tsv (run, group, taxid, spots, layout, call, truth, stratum)."""
-import csv, random
-SAMPLES = "/bigdata/stajichlab/shared/projects/BFD/Fungi_BFD/samples.csv"
+import csv, os, random, sys
+SAMPLES = os.environ.get("BFD_SAMPLES", "/bigdata/stajichlab/shared/projects/BFD/Fungi_BFD/samples.csv")
+WAVE_FILES = [f"{w}_{k}.tsv" for w in ("wave1", "wave2") for k in ("results_all_final", "gates_final")]
+missing = [f for f in [SAMPLES] + WAVE_FILES if not os.path.exists(f)]
+if missing:
+    sys.exit("missing inputs (copy the wave tables beside this script; BFD_SAMPLES overrides samples.csv): " + ", ".join(missing))
 random.seed(20261105)
 tax = {}
 for r in csv.DictReader(open(SAMPLES)):

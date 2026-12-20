@@ -29,17 +29,25 @@ Run on the HPCC, not on the laptop. CLAUDE.md requires that.
 1. Copy the four wave tables beside `select_pilot.py`.
 2. `bash prep_pilot.sh` on a login node. It makes `refs.dmnd` and `pilot_runs.tsv`.
 3. Check that `pilot_runs.tsv` has 49 lines (header plus 48 runs).
-4. `sbatch run_pilot.slurm`. Results go to `runs/<RUN>/`: `summary.json`, `rad/`, `detect/`, `dl.log`, `rad.log`, `detect.log`.
+4. `cd $P && sbatch run_pilot.slurm`. Results go to `runs/<RUN>/`: `summary.json`, `recruit.json`, `dl/`, `detect/`, and the logs `dl.log`, `rad.log`, `detect.log`. Temporary files go to `$SCRATCH/arp/<RUN>/` and are deleted.
 5. Summarise `summary.json` across runs into a table under a new `results/<date>_<topic>/`, not in this folder.
 
-## Known issues to fix before any rerun
+## Known issues: status
 
-- **Hard-coded HPCC paths.** Every script has `R=/bigdata/stajichlab/jstajich/projects/MATPredict`. Change them only in a worktree, not in this folder.
-- **Large temporary files are written to the results folder.** The 2M-spot `sub.fastq` and `recruited.fastq` are created under `runs/<RUN>/`. CLAUDE.md says temporary files go to `$SCRATCH`. `run_pilot.slurm` sets `SCRATCH=${SCRATCH:-/tmp}`, so it falls back to `/tmp` outside a job.
-- **Cleanup deletes only some intermediates.** The `rm -rf` at the end removes `sub.fastq`, `rad/spades` and `rad/hits.tsv`, but not `recruited.fastq` or the downloaded `dl/` folder.
-- **`--preset v0.8.1` is the old preset.** Rerunning on the current code would need a decision about which preset applies.
-- **The reads are not checked against a truth.** The `truth` column comes from the wave tables, so the controls and the untyped-with-truth runs only mean something if those tables are right.
-- **The DIAMOND reference is built from `db/*/*/*/proteins.faa`,** which includes every reference record, not only MAT and flank genes. This was probably intended, but the script does not check it.
+Fixed on this branch (scripts changed, not yet run on the HPCC):
+
+- **Hard-coded HPCC paths.** The scripts take `MATPREDICT_ROOT` (repo root on the HPCC), `REF_WORKTREE` (the worktree whose `src/` and `db/` are used, default `run-50bc950`) and, for `select_pilot.py`, `BFD_SAMPLES`. The defaults are the current HPCC paths, so nothing needs setting there.
+- **Large temporary files were written under `results/`.** `run_pilot.slurm` now writes the `.sra`, the subsample FASTQ, the SPAdes output and the assembly under `$SCRATCH/arp/<RUN>/` and deletes that folder at the end. It stops with an error if `$SCRATCH` is unset, so it no longer falls back to `/tmp`. `runs/<RUN>/` keeps `summary.json`, `recruit.json`, `dl/` (the small run record and typing table), `detect/`, and the logs.
+- **Cleanup missed intermediates.** The whole scratch folder is removed, so `recruited.fastq` and the download folder are no longer left behind.
+- **The reference set was not checked.** `prep_pilot.sh` now lists the 187 `proteins.faa` files into `protein_files.txt` and refuses to build if any header lacks a `role=core_MAT`, `flanking_conserved` or `flanking_variable` tag. Checked locally on 2026-12-20: 187 files, 547 proteins, all tagged, so the earlier worry that non-MAT genes were included was wrong.
+- **Array rows and the log path.** A missing row in `pilot_runs.tsv` now stops the task instead of running with an empty run id. The Slurm log path is relative (`logs/`), so submit from the pilot folder: `cd $P && sbatch run_pilot.slurm`.
+- **Input checks.** `select_pilot.py` names every missing input and exits, and `prep_pilot.sh` stops unless `pilot_runs.tsv` has 48 runs.
+
+Still open (decisions or checks that need data or a person):
+
+- **Preset.** `PRESET` defaults to `v0.8.1`, the preset this pilot was designed for. Whether a rerun should use it or the current preset is a decision for the curator.
+- **Truth labels.** The `truth` column comes from the wave tables. Stratum A (untyped with truth) and the controls only mean something if those labels are right. This has not been checked, because the tables are not in the repo.
+- **Nothing has been run.** The scripts were checked for syntax and the reference-set check was run locally. DIAMOND and SPAdes are not installed here, and the wave tables are not in the folder, so the full pipeline is untested.
 
 ## Related
 

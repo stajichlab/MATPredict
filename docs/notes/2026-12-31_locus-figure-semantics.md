@@ -32,8 +32,9 @@ model. They are drawn dashed because that is what they are: search hits only.
   pipeline's own decision (`detect/tiering.py:allele_absent_genes_to_ignore`, curator ruling 2026-09-27: other-allele
   hits under 50% identity and at least 10 points below the called allele's best modelled core gene; all or nothing
   per call; never for `homothallic_candidate` or `undetermined`). It selects on identity only, so a modelled gene can
-  be on it: **a gene with a model is never left out.** No new threshold was added.
-- Left out, "set aside": a `lost_to` gene that overlaps the gene it lost to, on a call with one idiomorph. `lost_to` is
+  be on it: **a gene with a model is never left out by this rule.** No new threshold was added.
+- Left out, "set aside": a `lost_to` gene that overlaps the gene it lost to, on a call with one idiomorph, model or
+  not (in Mucoromycota the loser is modelled on purpose, so the classifier can score it). `lost_to` is
   per gene name, so a loser elsewhere in the locus is drawn, muted, as "(set aside for X)". Nothing is set aside from
   an `undetermined` call's figure.
 - A dashed outline means only "search hit, no gene model".
@@ -43,6 +44,47 @@ model. They are drawn dashed because that is what they are: search hits only.
 
 These are self-hits on curated records (100% identity), the best case. The HPCC census and the 20-genome visual
 panel in the plan (step 3) come before merge.
+
+## Census of the v0.9.0 campaigns (measured)
+
+`scripts/locus_figure_census.py` (commit 29ccb0a) over the three v0.9.0 `reports_all.tar.zst`
+(`results/2026-11-09_v090_{ascomycota,basidiomycota,mucoromycotina}`), run by the curator on the HPCC on 2026-12-31
+(job id not recorded). That first run split each campaign into a row with the phylum and a blank row (reports whose
+phylum came from the taxid leave `run.phylum` empty); the rows are summed here, and the script now takes the phylum
+from the call's family. Per-gene tables stay on the HPCC (they name local isolates).
+
+| | Ascomycota | Basidiomycota | Mucoromycota |
+|---|---:|---:|---:|
+| Called loci | 20,844 | 5,994 | 914 |
+| Loci with a gene left out of the main figure | 9,206 (44.2%) | 476 (7.9%) | 764 (83.6%) |
+| Genes left out: not counted (hit only, ignore list) | 2,184 | 16 | 6 |
+| Genes left out: set aside (overlapping loser) | 9,013 | 473 | 758 |
+| Genes on the tier's ignore list | 9,253 | 323 | 528 |
+| … with a model (stay drawn) | 575 (6.2%) | 6 | 421 (79.7%) |
+| … with coverage ≥ 50% | 1,017 | 36 | 55 |
+| Genes with `lost_to` | 10,817 | 485 | 779 |
+| … drawn, muted (do not overlap their winner) | 1,804 (16.7%) | 12 | 21 |
+| `lost_to` genes of the called idiomorph (MAT1-1/MAT1-2 calls) | 0 | 0 | 0 |
+
+What it settles:
+
+- **The v0.9.0 reports have call-consistent `lost_to`** (0 genes of the called idiomorph carry it), so the per-genome
+  report does not have the shard problem of review point 1. (The test is by name, so it covers MAT1-1/MAT1-2 calls
+  only.)
+- **The model guard matters.** 575 Ascomycota and 421 Mucoromycota ignore-list genes have a model; the first version
+  of this change would have hidden them.
+- **The overlap guard matters.** 1,804 Ascomycota `lost_to` genes do not overlap the gene they lost to; they are
+  drawn, labelled "set aside for X", instead of disappearing.
+- Most of what is left out is the overlapping loser of a resolved pair (9,013 Ascomycota, 758 Mucoromycota), which is
+  the original request: when the resolution (in Mucoromycota the HMM classifier) has chosen, the losing allele is not
+  drawn. In Mucoromycota these losers are modelled on purpose, so "never hide a modelled gene" applies to the ignore
+  list only; `CLAUDE.md` and the CHANGELOG were worded too broadly and are corrected.
+- The YAML counts each `lost_to` hit entry; the shard's 3,518 Ascomycota "set aside" glyphs count only the entries the
+  builder could match to a resolution by span. The two numbers measure different things (inferred from the code).
+
+Still open: the 1,017 Ascomycota ignore-list genes with coverage ≥ 50%, and how many of them are hit-only and so left
+out (`ignored_genes.tsv`, columns `coverage` ≥ 50 and `figure` = `not_counted`). A long unmodelled other-allele hit
+is the case most worth seeing before merge.
 
 ## Other local runs (same container, same command)
 

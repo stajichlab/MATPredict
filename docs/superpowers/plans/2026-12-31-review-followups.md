@@ -19,7 +19,7 @@ self-hits at 100% identity, the best case;** no divergent genome was examined lo
 |---|---|---|---|---|
 | 1 | C4: shard-builder verdicts follow the call | no | here | **built** (this branch) |
 | 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **built** (PR #380); default-output change **accepted by the curator 2026-12-31** |
-| 3 | A, census and visual panel | no | HPCC | `scripts/locus_figure_census.py` run on the campaigns; `summary.tsv` and the 20-genome panel in the note |
+| 3 | A, census and visual panel | no | HPCC | census **done 2026-12-31** (note, "Census"); still to do: the long hit-only ignored genes and the 20-genome panel |
 | 4 | A, shards rebuilt and viewer | no | HPCC + here | shards with `format: 2` published; viewer already waits for them |
 | 5 | MAT1-1-3 profile (curation; with G) | no | db | profile, leave-one-genus-out, negatives |
 | 6 | B in `report` mode | no (scores written only) | HPCC | 510 + 313 scores reviewed |
@@ -111,8 +111,8 @@ The main figure draws what the call counts (`report/svg.py:hide_reason`):
     Dothideomycetes both-genes locus not classed homothallic; a yeast with silent cassettes; *Wallemia*; Tremellales;
     a split locus; an `undetermined` call; *A. fumigatus* A1163 (MAT1-1, with a MAT1-2-1 fragment that must stay
     drawn). PDF path included.
-  - Whether the v0.9.0 reports were written with the current `lost_to_for_call` filter (if not, `lost_to` there has
-    the shard problem of finding 9).
+  - ~~Whether the v0.9.0 reports were written with the current `lost_to_for_call` filter~~ **Measured 2026-12-31:**
+    yes; no `lost_to` gene of the called idiomorph in any MAT1-1/MAT1-2 call.
 - Release notes: `detect` writes `report.html` by default, so this changes a default output. CHANGELOG entry made.
 - Existing reports are not regenerated automatically; `matpredict report genome --run <dir>` regenerates one from its
   YAML. Reports under `datasets/reads/sketch_store/reports/` are markdown with their own figures and are not affected.

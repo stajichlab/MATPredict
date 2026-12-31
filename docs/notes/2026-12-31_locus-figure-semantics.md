@@ -82,9 +82,17 @@ What it settles:
 - The YAML counts each `lost_to` hit entry; the shard's 3,518 Ascomycota "set aside" glyphs count only the entries the
   builder could match to a resolution by span. The two numbers measure different things (inferred from the code).
 
-Still open: the 1,017 Ascomycota ignore-list genes with coverage ≥ 50%, and how many of them are hit-only and so left
-out (`ignored_genes.tsv`, columns `coverage` ≥ 50 and `figure` = `not_counted`). A long unmodelled other-allele hit
-is the case most worth seeing before merge.
+**Long hits that are left out** (measured, same run: `ignored_genes.tsv` rows with coverage ≥ 50% and `figure` =
+`not_counted`, all three campaigns): **35 genes** (33 Ascomycota, 2 Basidiomycota). 32 are distant: 21–30% identity
+MAT1-1-4 (often in lichen metagenome bins), CIMG_00407, MAT1-1-5, and MAT1-1-3/MAT1-2-1 HMG cross-hits at 26–28 bits;
+MTLalpha2 in three MTLa calls (30%, 57 bits); MFa/MFalpha pheromone hits at 26–35 bits (short peptides are easy to
+cover). Hiding them from the main figure is judged safe.
+
+Three are worth a curator's look, as a detection question, not a figure one: MAT1-1-3 at 35–36% identity, 60%
+coverage, 75–76 bits, in MAT1-2 calls of GCA_055944425.1, GCA_023703485.1 and GCA_024586255.1 (assembly names suggest
+*Diaporthe*; not checked). If these species are homothallic, they are both-genes loci the `homothallic_candidate`
+gates missed (review point 2's case). The figure still names them and draws them in the "Show the figure with these
+hits" panel.
 
 ## Other local runs (same container, same command)
 

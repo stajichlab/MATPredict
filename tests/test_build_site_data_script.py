@@ -429,3 +429,17 @@ def test_unassigned_names_stay_searchable_in_the_taxa_rows_and_the_genome_table(
     assert (gt["A3"]["genus"], gt["A3"]["name_status"]) == ("Antarctolithica", "provisional")
     assert (gt["A4"]["genus"], gt["A4"]["name_status"]) == ("(unassigned)", "unassigned")
     assert gt["A1"]["name_status"] == "ok"
+
+
+def test_locus_rows_mark_genes_the_call_does_not_count():
+    """Plan 2026-12-31, workstream A: a `lost_to` gene no resolution matched is still L; a tier-ignored gene is X."""
+    bls = _load("build_locus_shards")
+    locus = dict(contig="c1", start=1, end=99, idiomorph="MAT1-2", confidence="medium", locus_class="mat_locus",
+                 confidence_ignored_genes=["MAT1-1-1", "MAT1-1-3"], gene_evidence=[
+        dict(gene="MAT1-2-1", start=10, end=60, strand="+", role="core_MAT", status="polished_agree", lost_to=None),
+        dict(gene="MAT1-1-3", start=20, end=30, strand="+", role="core_MAT", status="unpolished", lost_to="MAT1-2-1"),
+        dict(gene="MAT1-1-1", start=70, end=80, strand="+", role="core_MAT", status="unpolished", lost_to=None)])
+    genes = bls.locus_row(locus)[6]
+    assert len(genes[0]) == 6
+    assert genes[1][6] == ["L", "MAT1-2-1", "", ""]
+    assert genes[2][6] == ["X", "", "not_counted", ""]

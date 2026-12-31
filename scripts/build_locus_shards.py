@@ -5,7 +5,8 @@ Reads each campaign's reports_all.tar.zst (one detection_report.yaml per genome,
 `wave_N/runs/<genome>/`, clean-run `wave_N/small_NNN/runs/<genome>/` or `runs/small_NNN/runs/<genome>/`,
 Mucoromycotina `<SOURCE>__<id>/`) and keeps, for every detected locus, the contig, span, idiomorph,
 confidence, locus class and the gene models (name, span, strand, role, status; and, for a gene that took part in a resolved
-idiomorph pair, a seventh item [W|L, the other gene, the basis, the scores]: W won the call, L was set aside). When the campaign folder also
+idiomorph pair, a seventh item [W|L, the other gene, the basis, the scores]: W won the call, L was set aside; and X for a
+weak hit to the other idiomorph's gene that the call does not count). When the campaign folder also
 holds the clean-run `loci.tsv` (scripts/build_cleanrun_tables.py), each locus gets five more fields after the
 gene list: baseline_confidence, tier_note, label_unsupported_reason, high_basis and defective_genes (the viewer reads fields 0-6
 and ignores the rest). A genome whose loci.tsv rows do not match its report's loci in number stops the build.
@@ -38,7 +39,7 @@ from build_site_data import DEFAULT_RELEASE, RELEASES, REPO, resolve_release  # 
 
 MUCORO = {"BFD": "bfd_mucoro", "LCG": "zygolife_lcg", "JENA": "zygolife_jena"}
 FIELDS = ["contig", "start", "end", "idiomorph", "confidence", "locus_class",
-          "genes[name,start,end,strand,role,status,(verdict: W|L, other gene, basis, scores)]"]
+          "genes[name,start,end,strand,role,status,(verdict: W won | L set aside | X not counted, other gene, basis, scores)]"]
 NOTE_FIELDS = ["baseline_confidence", "tier_note", "label_unsupported_reason", "high_basis", "defective_genes"]
 
 
@@ -86,6 +87,17 @@ def verdicts(l):
 
 def locus_row(l):
     verdict = verdicts(l)
+    # Genes the call does not count, so the viewer leaves them out of the map (as report/svg.py does): a gene with `lost_to`
+    # that no resolution entry matched still gets an L, and a weak hit to the other idiomorph's gene that the tier ignored
+    # (`confidence_ignored_genes`) gets ["X", "", "not_counted", ""].
+    ignored = set(l.get("confidence_ignored_genes") or [])
+    for i, g in enumerate(l.get("gene_evidence") or []):
+        if i in verdict:
+            continue
+        if g.get("lost_to"):
+            verdict[i] = ["L", g["lost_to"], "", ""]
+        elif g.get("gene") in ignored:
+            verdict[i] = ["X", "", "not_counted", ""]
     genes = [[g["gene"], g["start"], g["end"], g["strand"], g["role"], g["status"]] + ([verdict[i]] if i in verdict else [])
              for i, g in enumerate(l.get("gene_evidence") or [])]
     return [l["contig"], l["start"], l["end"], l.get("idiomorph") or "undetermined", l.get("confidence") or "", l.get("locus_class") or "", genes]

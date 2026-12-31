@@ -11,9 +11,15 @@ Encoding (the page's legend shows only the keys a figure uses):
   survive greyscale printing: core MAT dark orange and drawn taller,
   conserved flank mid blue, variable flank white with a blue outline, other
   grey;
-- outline = model status: solid (a gene model), dashed dark outline (the two
-  modelling tools disagree; the alternate model is a thin bar under the
-  gene), pale fill with a dashed outline (a search hit only, no model);
+- outline = model status: solid (a gene model), solid dark outline with a
+  thin bar under the gene (the two modelling tools disagree on the structure;
+  the bar is the other tool's model), pale fill with a dashed outline (a
+  search hit only, no model). A dashed outline means only that: weak evidence;
+- the figure draws what the call counts: the losing half of a resolved pair
+  (`lost_to`) and the weak, clearly separated hits to the other idiomorph's
+  genes that the tier ignores (`confidence_ignored_genes`, a curator-ruled
+  pipeline decision) are not drawn. `hidden_genes` names them so the page
+  can say so; they stay in the gene table, the YAML report and the GFF3;
 - arrowhead = strand; blocks joined by a line = exons and introns;
 - a bracket under the axis = the reported locus; a cap or an arrow at the
   axis end = where the contig ends.
@@ -104,6 +110,30 @@ def contig_end(segment: dict) -> tuple[str, int] | None:
     return "right", int(segment["end"]) + int(d)
 
 
+def _not_counted(call: dict) -> set[str]:
+    return set(call.get("confidence_ignored_genes") or [])
+
+
+def is_drawn(gene: dict, call: dict) -> bool:
+    """False for a gene the call does not count: the losing half of a resolved pair, or a weak cross-hit to the
+    other idiomorph's gene that the tier ignores. Calls are unchanged; this is what the figure shows."""
+    return not gene.get("lost_to") and gene.get("gene") not in _not_counted(call)
+
+
+def drawn_genes(call: dict) -> list[dict]:
+    """The call's gene evidence that the figure draws (see `is_drawn`)."""
+    return [g for g in (call.get("gene_evidence") or []) if is_drawn(g, call)]
+
+
+def hidden_genes(call: dict) -> list[str]:
+    """Names of the genes the figure leaves out, in first-seen order without repeats."""
+    out: list[str] = []
+    for g in call.get("gene_evidence") or []:
+        if not is_drawn(g, call) and g.get("gene") not in out:
+            out.append(str(g.get("gene")))
+    return out
+
+
 def figure_keys(genes: list[dict]) -> set[str]:
     """Legend keys this figure uses: role classes, status classes, 'alt'."""
     keys: set[str] = set()
@@ -118,7 +148,7 @@ def figure_keys(genes: list[dict]) -> set[str]:
 
 def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
     """SVG of the genes of `call` on `contig` (one figure per contig of a split locus)."""
-    genes = [g for g in (call.get("gene_evidence") or []) if g.get("contig") == contig
+    genes = [g for g in drawn_genes(call) if g.get("contig") == contig
              and g.get("start") is not None and g.get("end") is not None]
     segs = [s for s in (call.get("segments") or []) if s.get("contig") == contig]
     lo_bp = min([g["start"] for g in genes] + [s["start"] for s in segs] or [call["start"]])
@@ -199,8 +229,6 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
 
     for g, lane in zip(genes, lanes):
         rc, sc = role_class(g.get("role")), status_class(g)
-        # The losing half of a resolved pair (`lost_to`) is drawn muted and non-bold.
-        lost = bool(g.get("lost_to"))
         h = CORE_H if rc == "r-core" else GENE_H
         mid = TRACK_TOP + lane * (LANE_H + LABEL_H) + LABEL_H + CORE_H / 2
         top = mid - h / 2
@@ -208,12 +236,10 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
         minus = g.get("strand") == "-"
         tip = min(8.0, max(3.0, (x1 - x0) * 0.3))
         fill, stroke = ROLE_FILL[rc], ROLE_STROKE[rc]
-        if lost:
-            paint = f'fill="{MUTED}" fill-opacity="0.2" stroke="{MUTED}" stroke-width="1" stroke-dasharray="2 2"'
-        elif sc == "s-hit":
+        if sc == "s-hit":
             paint = f'fill="{stroke}" fill-opacity="0.3" stroke="{stroke}" stroke-width="1.5" stroke-dasharray="3 2"'
         elif sc == "s-disagree":
-            paint = f'fill="{fill}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="4 2"'
+            paint = f'fill="{fill}" stroke="{INK}" stroke-width="1.5"'
         else:
             paint = f'fill="{fill}" stroke="{stroke}" stroke-width="{2 if rc == "r-var" else 1.2}"'
         tooltip = (f"{g['gene']}: {_ROLE_WORDS.get(g.get('role'), 'other gene')}, {g['start']:,}–{g['end']:,} "
@@ -244,9 +270,6 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
         style = (f'fill="{INK_2}" font-style="italic"' if sc == "s-hit"
                  else f'fill="{INK}" font-weight="{700 if rc == "r-core" else 600}"')
         label = escape(str(g["gene"]))
-        if lost:
-            style = f'fill="{MUTED}" font-weight="400"'
-            label += f" (lost to {escape(str(g['lost_to']))})"
         parts.append(f'<text class="gene-label" x="{lx:.1f}" y="{top - 4:.1f}" text-anchor="{anchor}" '
                      f'font-size="12" {FONT} {style}>{label}</text>')
         alt = g.get("alternate_model")

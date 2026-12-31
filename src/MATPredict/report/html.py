@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from html import escape
 
 from MATPredict.detect.provenance import running_version
-from MATPredict.report.svg import figure_keys, locus_svg
+from MATPredict.report.svg import drawn_genes, figure_keys, hidden_genes, locus_svg
 
 _CONF_RANK = {"high": 3, "medium": 2, "low": 1}
 
@@ -462,8 +462,8 @@ def _legend(keys: set[str]) -> str:
         ("r-var", '<span class="swatch r-var"></span>variable flank'),
         ("r-other", '<span class="swatch r-other"></span>other gene'),
         ("s-model", '<span class="key key-model"></span>gene model'),
-        ("s-disagree", '<span class="key key-disagree"></span>tools disagree'),
-        ("alt", '<span class="key key-alt"></span>alternate model'),
+        ("s-disagree", '<span class="key key-disagree"></span>structure differs between tools'),
+        ("alt", '<span class="key key-alt"></span>other tool\'s model'),
         ("s-hit", '<span class="key key-hit"></span>search hit only'),
     ]
     if not keys & {"s-disagree", "s-hit"}:
@@ -477,7 +477,7 @@ def _locus_card(i: int, call: dict, show_family: bool) -> str:
     name, phylum = family_parts(call.get("family"))
     span = (call.get("end") or 0) - (call.get("start") or 0) + 1
     contigs: list[str] = []
-    for g in call.get("gene_evidence") or []:
+    for g in drawn_genes(call):
         if g.get("contig") and g["contig"] not in contigs:
             contigs.append(g["contig"])
     if not contigs:
@@ -489,6 +489,13 @@ def _locus_card(i: int, call: dict, show_family: bool) -> str:
         figs.append(f'<figure class="fig"><div class="fig-scroll">{locus_svg(call, contig, f"fig{i}-{j}", label)}</div>'
                     f'<figcaption>Gene order on <span class="mono">{wbr(contig)}</span>{part}.'
                     '<span class="scroll-hint"> Scroll sideways to see the whole figure.</span></figcaption></figure>')
+    hidden = hidden_genes(call)
+    if hidden:
+        many = len(hidden) > 1
+        figs.append(f'<p class="fig-note small muted">Not drawn: {e(", ".join(hidden))}. '
+                    f'{"Each" if many else "It"} is a weak hit to the other idiomorph\'s gene or the losing half of an '
+                    f'overlapping pair, and the call does not count {"them" if many else "it"}; the gene table lists '
+                    f'{"them" if many else "it"}.</p>')
     edge = [s.get("contig_edge_distance") for s in call.get("segments") or [] if s.get("contig_edge_distance") is not None]
     flags = "".join(f'<li class="{lvl}">{e(text)}</li>' for lvl, text in _flags(call))
     n_hits = len(call.get("gene_evidence") or [])
@@ -518,7 +525,7 @@ def _locus_card(i: int, call: dict, show_family: bool) -> str:
     if call.get("idiomorph_class") and call.get("idiomorph_class") != call.get("idiomorph"):
         facts.insert(1, ("Cross-lineage class", e(call.get("idiomorph_class"))))
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
-    keys = figure_keys(call.get("gene_evidence") or [])
+    keys = figure_keys(drawn_genes(call))
     return f'''
 <section class="card locus" id="locus-{i}" aria-labelledby="locus-{i}-h">
   <div class="locus-top">
@@ -678,8 +685,11 @@ def _glossary(has_calls: bool) -> str:
                                   "was found, or the locus is split (one step down)."),
             ("Low confidence", "A single isolated gene hit, or no core MAT gene."),
             ("Model status", "Gene model: the reference protein was aligned to the genome to build the gene "
-                             "(exonerate, miniprot). Models differ: the two tools disagree on the structure; the "
-                             "alternate model is shown. Hit only: a search hit with no model, weaker evidence."),
+                             "(exonerate, miniprot). Models differ: the two tools agree on the gene but not on its exons; "
+                             "the figure draws the chosen model with a dark outline and the other tool's model as a thin "
+                             "bar under it. Hit only: a search hit with no model, weaker evidence, drawn with a dashed "
+                             "outline. The figure leaves out the hits the call does not count (weak hits to the other "
+                             "idiomorph's genes, and the losing half of an overlapping pair); the gene table lists them."),
             ("Identity", "Percent amino-acid identity between the gene (or hit) and the closest reference protein."),
             ("Reference record", "The curated database record whose protein matched best. Each record's metadata "
                                  "cites the publication or deposit it comes from."),
@@ -943,7 +953,7 @@ figcaption{font-size:12px;color:var(--muted);margin-top:2px}
 .swatch.r-var{background:var(--surface);border:2px solid var(--flank)}
 .key{display:inline-block;width:22px;height:11px;border-radius:2px;flex:none}
 .key-model{background:var(--surface);border:1.5px solid var(--ink-2)}
-.key-disagree{background:var(--other);border:1.5px dashed var(--ink)}
+.key-disagree{background:var(--other);border:1.5px solid var(--ink)}
 .key-alt{height:3px;background:var(--ink-2)}
 .key-hit{border:1.5px dotted var(--ink-2);background:var(--line)}
 .facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0}

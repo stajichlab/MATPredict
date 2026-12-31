@@ -1,0 +1,939 @@
+run:
+  sample: af293
+  organism: null
+  taxid: null
+  phylum: Ascomycota
+  matpredict_version: 0.9.0
+  code:
+    git_describe: 47d5931
+    dirty: false
+    commit: 47d5931e9bd5d8ae4bb9917a8e539b57c42e9e4c
+    source_version: 0.9.0
+  database:
+    root: db
+    content_sha256: 1f6dcf64b824fa26de4e1bad6110c200cd779c0a6d00747f9e29079691dd95bb
+    records: 187
+  taxonomy_source: NCBI E-utilities
+  genome:
+    file: af293.fa
+    sha256: 42d50d5cff0d7ae5b59b116722ca3d113e225a6300fe70f1056cbc9d993e1290
+    contigs: 1
+    length_bp: 13096
+    n50: 13096
+  proteins: null
+  parameters:
+    phylum: Ascomycota
+    exhaustive: false
+    genetic_code: 1
+    exclude_records: null
+    annotation: null
+    min_hits: 2
+    min_identity: null
+    require_core_role: true
+    max_polished_clusters_per_family: 6
+    polish_strong_identity: 50.0
+    polish_core_pair: true
+    preset: v0.9.1
+    partial_core_policy: coverage_profile
+    homothallic_policy: both_genes
+    confidence_cap_policy: 'off'
+    cross_family_policy: keep_labelled
+    fallback_after_withheld_policy: 'on'
+    weak_fragment_cap_policy: 'off'
+    weak_coverage_noise_policy: 'off'
+    out_of_scope_label_policy: 'on'
+    short_fragment_vote_policy: undetermined
+    weak_flank_cap_policy: 'on'
+    withheld_detail_policy: 'off'
+    single_region_cap_policy: 'on'
+    idiomorph_margin_policy: separate
+    strong_single_gene_policy: 'off'
+    scoped_roster_policy: 'on'
+    scoped_roster: 'on, but BGL1,GAP1 not searched: explicit_phylum route without
+      a taxid lineage'
+    supported_min_bitscore: 33.0
+  started: '2026-12-30T17:14:40Z'
+  wall_seconds: 56
+routing_mode: explicit_phylum
+routing_error: null
+fallback_search: null
+not_searched_reason: null
+genetic_code: 1
+genetic_code_error: null
+taxonomy_source: NCBI E-utilities
+suppressed_unpolished: 5
+suppressed_flank_carried: 0
+suppressed_mat_gene_gate: 0
+suppressed_paralog_class: 0
+suppressed_loci:
+- family: Ascomycota:mat2
+  contig: 746128_af293_MAT_MAT1-2.segment0
+  start: 9
+  end: 12940
+  idiomorph: P
+  polished_genes: 0
+  genes_found:
+  - matPc
+  - matPi
+  core_span:
+    start: 1608
+    end: 2975
+    beyond_core_bp: 11564
+  supported_span:
+    start: 1608
+    end: 2975
+    min_bitscore: 33.0
+    beyond_supported_bp: 11564
+  withheld_reason: modelled_gene_bar
+  idiomorph_classifier: null
+- family: Ascomycota:MTL
+  contig: 746128_af293_MAT_MAT1-2.segment0
+  start: 9
+  end: 12940
+  idiomorph: undetermined
+  polished_genes: 0
+  genes_found:
+  - MTLA1
+  - MTLA2
+  - MTLalpha1
+  - MTLalpha2
+  - OBP1
+  - PIK1
+  core_span:
+    start: 702
+    end: 10755
+    beyond_core_bp: 2878
+  supported_span:
+    start: 702
+    end: 10755
+    min_bitscore: 33.0
+    beyond_supported_bp: 2878
+  withheld_reason: modelled_gene_bar
+  idiomorph_classifier: null
+- family: Ascomycota:MATsc
+  contig: 746128_af293_MAT_MAT1-2.segment0
+  start: 9
+  end: 12940
+  idiomorph: undetermined
+  polished_genes: 1
+  genes_found:
+  - MATALPHA1
+  - MATALPHA2
+  - MATA1
+  - sla2
+  core_span:
+    start: 301
+    end: 5445
+    beyond_core_bp: 7787
+  supported_span:
+    start: 301
+    end: 5445
+    min_bitscore: 33.0
+    beyond_supported_bp: 7787
+  withheld_reason: modelled_gene_bar
+  idiomorph_classifier: null
+- family: Ascomycota:PM
+  contig: 746128_af293_MAT_MAT1-2.segment0
+  start: 9
+  end: 12940
+  idiomorph: M
+  polished_genes: 1
+  genes_found:
+  - matMc
+  - matPi
+  core_span:
+    start: 8090
+    end: 8830
+    beyond_core_bp: 12191
+  supported_span:
+    start: 8090
+    end: 8830
+    min_bitscore: 33.0
+    beyond_supported_bp: 12191
+  withheld_reason: modelled_gene_bar
+  idiomorph_classifier: null
+- family: Ascomycota:mat1
+  contig: 746128_af293_MAT_MAT1-2.segment0
+  start: 9
+  end: 12940
+  idiomorph: M
+  polished_genes: 0
+  genes_found:
+  - mat1-Mc
+  - mat1-Pi
+  core_span:
+    start: 1318
+    end: 8527
+    beyond_core_bp: 5722
+  supported_span:
+    start: 1318
+    end: 8527
+    min_bitscore: 33.0
+    beyond_supported_bp: 5722
+  withheld_reason: modelled_gene_bar
+  idiomorph_classifier: null
+assembly_gap_at_locus: []
+zygosity: null
+two_idiomorphs: []
+receptor_arrays_note: 'Receptor arrays occur for both mating and non-mating STE3-like
+  receptors (the study found arrays holding paralogs beside the mating receptors in
+  Coprinopsis cinerea and Schizophyllum commune), so array membership does not establish
+  that a locus is a mating receptor. receptor_array_support is a flag on the evidence
+  behind an array; it never changes a call, its confidence or its verification label.
+  receptor_cassette_* fields describe pheromone-precursor cassette structure (2 or
+  more strict-CAAX ORFs within 5 kb of a receptor locus; class C when that many of
+  those ORFs also carry tblastn precursor homology). They are descriptive only: the
+  CAAX scan is also what admits a PR call, so cassettes are circular as confirmation;
+  own-species curated precursors are a self-hit for class C; tandem receptors may
+  be merged into one locus. They never change a call, tier, label, confidence or count.'
+receptor_arrays: []
+families_attempted:
+- Ascomycota:MAT
+- Ascomycota:PM
+- Ascomycota:mat1
+- Ascomycota:mat2
+- Ascomycota:mat3
+- Ascomycota:MATsc
+- Ascomycota:MTL
+- Ascomycota:MATtub
+detected:
+- family: Ascomycota:MAT
+  contig: 746128_af293_MAT_MAT1-2.segment0
+  start: 9
+  end: 13093
+  core_span:
+    start: 51
+    end: 13093
+    beyond_core_bp: 42
+  supported_span:
+    start: 51
+    end: 13093
+    min_bitscore: 33.0
+    beyond_supported_bp: 42
+  confidence: medium
+  resolution_flags:
+  - partial_core
+  resolution_flag_genes:
+    partial_core:
+    - MAT1-1-4
+    - MAT1-1-5
+    - MAT1-2-10
+    - MAT1-2-7
+  idiomorph: MAT1-2
+  idiomorph_class: MAT1-2
+  idiomorph_candidates:
+  - idiomorph: MAT1-2
+    score: 536.0
+  - idiomorph: MAT1-1
+    score: 26.2
+  detection_pass: strict
+  locus_class: mat_locus
+  idiomorph_unmodelled: false
+  verification: null
+  cross_call:
+  - family: Ascomycota:MATtub
+    idiomorph: MAT1-2
+    confidence: high
+    locus_class: mat_locus
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 9
+    end: 12940
+    genes_found:
+    - MAT1-1-1
+    - MAT1-2-1
+    - Rsm22-like
+    - SLA2
+    - APN2
+    gene_evidence:
+    - gene: SLA2
+      role: flanking_conserved
+      identity: 65.57
+      coverage: 97.3
+      status: polished_agree
+    - gene: Rsm22-like
+      role: flanking_conserved
+      identity: 37.5
+      coverage: 4.0
+      status: unpolished
+    - gene: APN2
+      role: flanking_conserved
+      identity: 53.57
+      coverage: 72.8
+      status: polished_disagree
+    best_core_identity: 0.0
+  family_ambiguous:
+    reason: cross_call_unscoped
+    kept_family: Ascomycota:MAT
+    identities:
+      Ascomycota:MAT: 100.0
+      Ascomycota:MATtub: 0.0
+    gap: 100.0
+    genome_mean_identity:
+      Ascomycota:MAT: 100.0
+      Ascomycota:MATtub: 0.0
+    genome_loci:
+      Ascomycota:MAT: 1
+      Ascomycota:MATtub: 1
+  merged_from: []
+  subloci: []
+  polished_genes: 5
+  defective_genes:
+  - SLA2
+  distinct_intervals: 7
+  span_exceeds_plausible_bound: false
+  idiomorph_margin: 509.8
+  idiomorph_classifier: null
+  confidence_ignored_genes:
+  - MAT1-1-1
+  - MAT1-1-2
+  - MAT1-1-3
+  - MAT1-1-4
+  - MAT1-1-5
+  idiomorph_resolutions:
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-2-1
+    loser: MAT1-1-1
+    winner_identity: 31.111
+    loser_identity: 29.032
+    overlap_fraction: 0.7741935483870968
+    winner_coverage: 13.0
+    loser_coverage: 9.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 4023
+    - 4151
+    loser_span:
+    - 4080
+    - 4172
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-1-1
+    loser: MAT1-2-1
+    winner_identity: 31.746
+    loser_identity: 31.707
+    overlap_fraction: 0.8703703703703703
+    winner_coverage: 14.0
+    loser_coverage: 18.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 7120
+    - 7293
+    loser_span:
+    - 7106
+    - 7305
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-1-1
+    loser: MAT1-2-1
+    winner_identity: 30.189
+    loser_identity: 23.596
+    overlap_fraction: 1.0
+    winner_coverage: 15.0
+    loser_coverage: 26.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 10918
+    - 11058
+    loser_span:
+    - 10806
+    - 11066
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-2-1
+    loser: MAT1-1-1
+    winner_identity: 33.333
+    loser_identity: 29.73
+    overlap_fraction: 1.0
+    winner_coverage: 11.0
+    loser_coverage: 11.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 12044
+    - 12145
+    loser_span:
+    - 12041
+    - 12151
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-2-4
+    loser: MAT1-1-1
+    winner_identity: 92.562
+    loser_identity: 31.746
+    overlap_fraction: 1.0
+    winner_coverage: 91.0
+    loser_coverage: 14.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 6571
+    - 7296
+    loser_span:
+    - 7120
+    - 7293
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-1-1
+    loser: MAT1-2-7
+    winner_identity: 29.032
+    loser_identity: 21.277
+    overlap_fraction: 0.978494623655914
+    winner_coverage: 9.0
+    loser_coverage: 24.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 4080
+    - 4172
+    loser_span:
+    - 4082
+    - 4222
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-1-2
+    loser: MAT1-2-1
+    winner_identity: 28.571
+    loser_identity: 27.778
+    overlap_fraction: 0.6111111111111112
+    winner_coverage: 14.0
+    loser_coverage: 14.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 7641
+    - 7793
+    loser_span:
+    - 7599
+    - 7706
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-2-1
+    loser: MAT1-1-2
+    winner_identity: 92.883
+    loser_identity: 25.0
+    overlap_fraction: 1.0
+    winner_coverage: 82.0
+    loser_coverage: 16.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 8054
+    - 8896
+    loser_span:
+    - 8242
+    - 8433
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-2-1
+    loser: MAT1-1-2
+    winner_identity: 33.333
+    loser_identity: 22.034
+    overlap_fraction: 0.0
+    winner_coverage: 8.0
+    loser_coverage: 15.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 10231
+    - 10320
+    loser_span:
+    - 10326
+    - 10493
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-1-2
+    loser: MAT1-2-1
+    winner_identity: 31.818
+    loser_identity: 23.596
+    overlap_fraction: 0.7094017094017094
+    winner_coverage: 13.0
+    loser_coverage: 26.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 10984
+    - 11100
+    loser_span:
+    - 10806
+    - 11066
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-2-1
+    loser: MAT1-1-3
+    winner_identity: 31.111
+    loser_identity: 21.569
+    overlap_fraction: 1.0
+    winner_coverage: 13.0
+    loser_coverage: 27.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 4023
+    - 4151
+    loser_span:
+    - 4020
+    - 4172
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-2-1
+    loser: MAT1-1-3
+    winner_identity: 92.883
+    loser_identity: 27.273
+    overlap_fraction: 1.0
+    winner_coverage: 82.0
+    loser_coverage: 52.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 8054
+    - 8896
+    loser_span:
+    - 8039
+    - 8542
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-1-3
+    loser: MAT1-2-7
+    winner_identity: 21.569
+    loser_identity: 21.277
+    overlap_fraction: 0.6453900709219859
+    winner_coverage: 27.0
+    loser_coverage: 24.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 4020
+    - 4172
+    loser_span:
+    - 4082
+    - 4222
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    winner: MAT1-1-5
+    loser: MAT1-2-1
+    winner_identity: 32.5
+    loser_identity: 23.684
+    overlap_fraction: 0.631578947368421
+    winner_coverage: 10.0
+    loser_coverage: 11.0
+    basis: first_pass_identity
+    winner_model_score: null
+    winner_hmm_score: null
+    loser_hmm_score: null
+    loser_model_score: null
+    winner_span:
+    - 2115
+    - 2234
+    loser_span:
+    - 2163
+    - 2276
+  ambiguous_with:
+  - Ascomycota:mat2
+  - Ascomycota:MTL
+  - Ascomycota:MATsc
+  - Ascomycota:MATtub
+  - Ascomycota:PM
+  - Ascomycota:mat1
+  genes_found:
+  - MAT1-1-1
+  - MAT1-2-1
+  - APN2
+  - SLA2
+  - COX13
+  - MAT1-1-2
+  - MAT1-1-3
+  - MAT1-1-5
+  - MAT1-2-10
+  - MAT1-2-4
+  - MAT1-1-4
+  - CIMG_00407
+  genes_missing: []
+  genes_not_searchable: []
+  fragmented: false
+  reference_records:
+  - 28548_06cwm-g22_MAT_combined
+  - 40559_sas56_MAT_MAT1-1
+  - 5141_74-ors-a_MAT_MAT1-1
+  - 5158_cbs114723_MAT_unswitched
+  - 5501_rs_MAT_MAT1-2
+  - 5518_3639_MAT_combined
+  - 5970_cbs-132752_MAT_MAT1-1
+  - 746128_a1163_MAT_MAT1-1
+  - 746128_af293_MAT_MAT1-2
+  segments:
+  - contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 9
+    end: 13093
+    contig_edge_distance: 3
+  gene_evidence:
+  - gene: SLA2
+    role: flanking_conserved
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 51
+    end: 3898
+    strand: +
+    identity: 99.43
+    coverage: 89.8
+    reference_record: 746128_a1163_MAT_MAT1-1
+    method: exonerate_refine
+    status: polished_agree
+    alternate_model: null
+    internal_stops: 1
+    defective: true
+    exons:
+    - start: 51
+      end: 132
+    - start: 214
+      end: 231
+    - start: 317
+      end: 392
+    - start: 470
+      end: 627
+    - start: 691
+      end: 771
+    - start: 824
+      end: 881
+    - start: 936
+      end: 1120
+    - start: 1183
+      end: 2231
+    - start: 2287
+      end: 2436
+    - start: 2514
+      end: 3728
+    - start: 3815
+      end: 3898
+    evalue: 0.0
+    bitscore: 1194.0
+  - gene: MAT1-1-5
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 2115
+    end: 2234
+    strand: +
+    identity: 32.5
+    coverage: 10.0
+    reference_record: 40559_sas56_MAT_MAT1-1
+    method: tblastn_genome
+    status: unpolished
+    alternate_model: null
+    exons: null
+    evalue: 8.1
+    bitscore: 17.7
+  - gene: MAT1-1-4
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 2242
+    end: 2442
+    strand: '-'
+    identity: 29.412
+    coverage: 22.0
+    reference_record: 5970_cbs-132752_MAT_MAT1-1
+    method: tblastn_genome
+    status: unpolished
+    alternate_model: null
+    exons: null
+    evalue: 3.5
+    bitscore: 18.5
+  - gene: MAT1-1-1
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 3374
+    end: 3493
+    strand: '-'
+    identity: 39.024
+    coverage: 12.0
+    reference_record: 5518_3639_MAT_combined
+    method: tblastn_genome
+    status: unpolished
+    alternate_model: null
+    lost_to: MAT1-2-4
+    exons: null
+    evalue: 0.35
+    bitscore: 21.9
+  - gene: MAT1-2-7
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 4082
+    end: 4222
+    strand: +
+    identity: 21.277
+    coverage: 24.0
+    reference_record: 5158_cbs114723_MAT_unswitched
+    method: tblastn_genome
+    status: not_polish_candidate
+    alternate_model: null
+    exons: null
+    evalue: 1.7
+    bitscore: 18.9
+  - gene: MAT1-2-4
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 6462
+    end: 7296
+    strand: '-'
+    identity: 100.0
+    coverage: 99.2
+    reference_record: 746128_af293_MAT_MAT1-2
+    method: exonerate_refine
+    status: polished_disagree
+    alternate_model:
+      contig: 746128_af293_MAT_MAT1-2.segment0
+      start: 6456
+      end: 7296
+      strand: '-'
+      exons:
+      - start: 6456
+        end: 6535
+      - start: 6582
+        end: 7296
+      identity: 93.58
+      method: miniprot_refine
+    exons:
+    - start: 6462
+      end: 6535
+    - start: 6582
+      end: 6760
+    - start: 6806
+      end: 7296
+    evalue: 2.17e-150
+    bitscore: 453.0
+  - gene: CIMG_00407
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 6538
+    end: 7080
+    strand: '-'
+    identity: 23.626
+    coverage: 62.0
+    reference_record: 5501_rs_MAT_MAT1-2
+    method: tblastn_genome
+    status: unpolished
+    alternate_model: null
+    exons: null
+    evalue: 5.92e-13
+    bitscore: 58.2
+  - gene: MAT1-2-1
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 7822
+    end: 8896
+    strand: +
+    identity: 100.0
+    coverage: 100.0
+    reference_record: 746128_af293_MAT_MAT1-2
+    method: exonerate_refine
+    status: polished_disagree
+    alternate_model:
+      contig: 746128_af293_MAT_MAT1-2.segment0
+      start: 7822
+      end: 8899
+      strand: +
+      exons:
+      - start: 7822
+        end: 8000
+      - start: 8056
+        end: 8899
+      identity: 94.41000000000001
+      method: miniprot_refine
+    exons:
+    - start: 7822
+      end: 8000
+    - start: 8056
+      end: 8345
+    - start: 8400
+      end: 8896
+    evalue: 0.0
+    bitscore: 536.0
+  - gene: MAT1-1-3
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 8924
+    end: 9031
+    strand: '-'
+    identity: 22.222
+    coverage: 11.0
+    reference_record: 5141_74-ors-a_MAT_MAT1-1
+    method: tblastn_genome
+    status: unpolished
+    alternate_model: null
+    lost_to: MAT1-2-1
+    exons: null
+    evalue: 7.2
+    bitscore: 17.7
+  - gene: APN2
+    role: flanking_conserved
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 9811
+    end: 11996
+    strand: '-'
+    identity: 100.0
+    coverage: 100.0
+    reference_record: 746128_a1163_MAT_MAT1-1
+    method: exonerate_refine
+    status: polished_agree
+    alternate_model: null
+    exons:
+    - start: 9811
+      end: 10770
+    - start: 10840
+      end: 11549
+    - start: 11600
+      end: 11832
+    - start: 11884
+      end: 11896
+    - start: 11969
+      end: 11996
+    evalue: 0.0
+    bitscore: 1139.0
+  - gene: MAT1-2-10
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 11603
+    end: 11698
+    strand: +
+    identity: 37.5
+    coverage: 11.0
+    reference_record: 28548_06cwm-g22_MAT_combined
+    method: tblastn_genome
+    status: unpolished
+    alternate_model: null
+    exons: null
+    evalue: 0.26
+    bitscore: 21.9
+  - gene: COX13
+    role: flanking_conserved
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 12356
+    end: 13093
+    strand: +
+    identity: 100.0
+    coverage: 100.0
+    reference_record: 746128_af293_MAT_MAT1-2
+    method: exonerate_refine
+    status: polished_agree
+    alternate_model: null
+    exons:
+    - start: 12356
+      end: 12527
+    - start: 12614
+      end: 12638
+    - start: 12710
+      end: 12869
+    - start: 12931
+      end: 12938
+    - start: 13051
+      end: 13093
+    evalue: 4.17e-36
+    bitscore: 120.0
+  - gene: MAT1-1-2
+    role: core_MAT
+    contig: 746128_af293_MAT_MAT1-2.segment0
+    start: 12619
+    end: 12726
+    strand: +
+    identity: 32.5
+    coverage: 8.0
+    reference_record: 5518_3639_MAT_combined
+    method: tblastn_genome
+    status: unpolished
+    alternate_model: null
+    lost_to: MAT1-2-1
+    exons: null
+    evalue: 0.015
+    bitscore: 26.2
+not_detected:
+- family: Ascomycota:PM
+  reason: best cluster carried 1 modelled gene(s), below the 2 required to report
+    a locus; only 1 of its genes could be modelled
+  best_fraction_found: 0.6666666666666666
+  genes_found:
+  - matMc
+  - matPi
+  genes_missing:
+  - matMi
+  genes_not_searchable: []
+- family: Ascomycota:mat1
+  reason: best cluster carried 0 modelled gene(s), below the 2 required to report
+    a locus; none of its genes could be modelled
+  best_fraction_found: 0.6666666666666666
+  genes_found:
+  - mat1-Mc
+  - mat1-Pi
+  genes_missing:
+  - mat1-Pc
+  genes_not_searchable:
+  - mat1-Mi
+- family: Ascomycota:mat2
+  reason: best cluster carried 0 modelled gene(s), below the 2 required to report
+    a locus; none of its genes could be modelled
+  best_fraction_found: 1.0
+  genes_found:
+  - matPc
+  - matPi
+  genes_missing: []
+  genes_not_searchable: []
+- family: Ascomycota:mat3
+  reason: no reference protein for this family is in the search set (none curated,
+    or all withheld)
+  best_fraction_found: 0.0
+  genes_found: []
+  genes_missing:
+  - matMc
+  - matMi
+  genes_not_searchable: []
+- family: Ascomycota:MATsc
+  reason: best cluster carried 1 modelled gene(s), below the 2 required to report
+    a locus; only 1 of its genes could be modelled
+  best_fraction_found: 0.75
+  genes_found:
+  - MATALPHA1
+  - MATALPHA2
+  - MATA1
+  - sla2
+  genes_missing:
+  - MATA2
+  genes_not_searchable:
+  - cha1
+- family: Ascomycota:MTL
+  reason: best cluster carried 0 modelled gene(s), below the 2 required to report
+    a locus; none of its genes could be modelled
+  best_fraction_found: 1.0
+  genes_found:
+  - MTLA1
+  - MTLA2
+  - MTLalpha1
+  - MTLalpha2
+  - OBP1
+  - PIK1
+  genes_missing: []
+  genes_not_searchable: []

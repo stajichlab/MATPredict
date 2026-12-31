@@ -129,8 +129,8 @@ def evaluate(models: list[CoreModel], max_separation_bp: int) -> dict | None:
     }
 
 
-def note_for_evidence(evidence, family, clf, translate, max_separation_bp: int) -> dict | None:
-    """`evaluate` over a locus's gene evidence.
+def core_models(evidence, family, clf, translate) -> list[CoreModel]:
+    """A locus's polished core genes as scored `CoreModel`s.
 
     `evidence` are the call's `GeneEvidence`; `clf` the gene-identity profiles (`partial_core.load_core_profiles`);
     `translate(span)` the protein a model encodes (`span` carries contig, start, end, strand, exons), so the caller's
@@ -157,4 +157,9 @@ def note_for_evidence(evidence, family, clf, translate, max_separation_bp: int) 
             cds_aa=sum(b - a + 1 for a, b in e.exons) // 3,
             scores={class_of[i]: v for i, v in scores.items() if class_of.get(i)}, lost_to=e.lost_to,
             identity=getattr(e, "identity", None), coverage=getattr(e, "coverage", None)))
-    return evaluate(models, max_separation_bp)
+    return models
+
+
+def note_for_evidence(evidence, family, clf, translate, max_separation_bp: int) -> dict | None:
+    """`evaluate` over a locus's gene evidence; the arguments are those of `core_models`."""
+    return evaluate(core_models(evidence, family, clf, translate), max_separation_bp)

@@ -6,6 +6,8 @@ release completed.
 
 ## [Unreleased]
 
+- `--alpha-box-vote-policy off|require` (#392; opt-in, default `off`, in no preset): a locus voted MAT1-1 that holds a complete MAT1-2-1 and no alpha box in its gene models, a direct miniprot search or its open reading frames is reported MAT1-2, at `medium` at most. The vote's winner is kept in `idiomorph_vote_note`. Accessory genes (MAT1-1-2, MAT1-1-4) and truncated MAT1-1-1 copies also occur in MAT1-2 strains, so they cannot define MAT1-1. The calls that change are listed in the pull request.
+
 - Tests: `web/intro/reads/grouping.test.mjs` expects the `not_typable` count that `summarize` has returned since #325, and checks it (#387). CI now runs the Node tests (`node` job in `tests.yml`, Node 22, 40 tests); none ran in CI before.
 
 - **GFF3 output changes on `homothallic_candidate` calls** (#384; curator 2026-12-31): a gene model that lost an overlapping pair is now written to `detected_loci.gff3` with `lost_to=<winner>` (and gets its CDS with `--emit-cds-fasta`). Before, the GFF3 left out the MAT1-2-1 model of 508 of the 615 v0.9.0 Ascomycota candidates that have one. Other calls, search hits with no model, `detection_report.yaml` and every call are unchanged. The `.geneN` numbers in the `ID` attribute can shift at these loci.

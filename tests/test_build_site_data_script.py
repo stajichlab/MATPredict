@@ -469,3 +469,12 @@ def test_a_modelled_gene_on_the_ignore_list_gets_no_mark():
     locus = dict(contig="c1", start=1, end=99, idiomorph="MAT1-2", confidence_ignored_genes=["MAT1-1-1"], gene_evidence=[
         dict(gene="MAT1-1-1", start=70, end=80, strand="+", role="core_MAT", status="polished_single", lost_to=None)])
     assert len(bls.locus_row(locus)[6][0]) == 6
+
+
+def test_no_not_counted_mark_on_a_homothallic_candidate():
+    """#381: the pipeline can keep an ignore list after reclassing a call homothallic."""
+    bls = _load("build_locus_shards")
+    locus = dict(contig="c1", start=1, end=99, idiomorph="MAT1-1", locus_class="homothallic_candidate",
+                 confidence_ignored_genes=["MAT1-2-1"], gene_evidence=[
+        dict(gene="MAT1-2-1", start=70, end=80, strand="+", role="core_MAT", status="unpolished", lost_to=None)])
+    assert len(bls.locus_row(locus)[6][0]) == 6

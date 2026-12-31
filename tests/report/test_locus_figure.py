@@ -160,3 +160,66 @@ def test_the_pdf_prints_the_figure_with_the_left_out_hits():
     doc = yaml.safe_load((FIXTURES / "af293_mat1-2_record.yaml").read_text())
     assert '<details class="fig-all" open>' in render_genome_report(doc, sample="af293", print_mode=True)
     assert '<details class="fig-all" open>' not in render_genome_report(doc, sample="af293")
+
+
+# --- Display fixes from the 33-locus visual check (#381), report format 3 -------------------------------------------
+
+def _gene_body(svg: str, name: str) -> str:
+    for body in re.findall(r'<g class="gene [^"]+">(.*?)</g>', svg, re.S):
+        if re.search(rf'class="gene-label"[^>]*>{re.escape(name)}[ <(]', body + "<"):
+            return body
+    raise AssertionError(name)
+
+
+def test_defect1_gene_order_sentence_names_exactly_the_drawn_genes():
+    from MATPredict.report.html import _gene_order
+    genes = [_gene("MAT1-1-1", 1000, 2000), _gene("MAT1-2-1", 3000, 4000, lost_to="MAT1-1-3"),
+             _gene("MAT1-1-3", 3100, 3300, status="unpolished")]
+    call = _call(genes, idiomorph="undetermined", locus_class="homothallic_candidate")
+    names = re.findall(r'nowrap">([^<]+)<', _gene_order(call))
+    assert names == [g["gene"] for g in sorted(drawn_genes(call), key=lambda g: g["start"])]
+    assert "MAT1-2-1" in names
+
+
+def test_defect2_a_long_label_stays_inside_the_figure():
+    from MATPredict.report.svg import CHAR_PX, WIDTH
+    genes = [_gene("MFalpha", 1, 60, lost_to="MFa"), _gene("MFa", 8900, 9000)]
+    call = _call(genes, idiomorph="a")
+    svg = locus_svg(call, "c1", "f", "x")
+    for xpos, text in re.findall(r'class="gene-label" x="([\d.]+)" [^>]*>([^<]+)</text>', svg):
+        half = len(html.unescape(text)) * CHAR_PX / 2
+        assert float(xpos) - half >= 0 and float(xpos) + half <= WIDTH, text
+
+
+def test_defect3_a_narrow_exon_of_a_disagreeing_model_keeps_its_role_outline():
+    genes = [_gene("RPL39", 4000, 4010, status="polished_disagree", role="flanking_conserved"),
+             _gene("MAT1-2-1", 1000, 3000, status="polished_disagree")]
+    svg = locus_svg(_call(genes), "c1", "f", "x")
+    from MATPredict.report.svg import INK
+    assert f'stroke="{INK}"' not in _gene_body(svg, "RPL39")
+    assert f'stroke="{INK}"' in _gene_body(svg, "MAT1-2-1")
+
+
+def test_defect4_in_the_full_figure_a_modelled_set_aside_gene_is_solid_and_the_legend_covers_it():
+    genes = [_gene("sexP", 1000, 2000), _gene("sexM", 1100, 1900, lost_to="sexP"),
+             _gene("SLA2", 3000, 4000, role="flanking_conserved")]
+    call = _call(genes, idiomorph="Plus")
+    full = locus_svg(call, "c1", "f", "x", show_all=True)
+    assert "stroke-dasharray" not in _gene_body(full, "sexM")
+    page = render_genome_report({"detected": [call], "not_detected": [], "families_attempted": []}, sample="s")
+    assert "key-muted" in page
+
+
+def test_defect5_a_set_aside_gene_kept_in_the_main_figure_is_drawn_muted():
+    from MATPredict.report.svg import MUTED
+    far = _gene("MAT1-1-1", 6000, 6400, lost_to="MAT1-2-1")
+    call = _call([_gene("MAT1-2-1", 1000, 2000), far])
+    body = _gene_body(locus_svg(call, "c1", "f", "x"), "MAT1-1-1")
+    assert f'fill="{MUTED}"' in body and "stroke-dasharray" not in body
+
+
+def test_nothing_is_not_counted_on_a_homothallic_candidate_even_with_a_kept_ignore_list():
+    hit = _gene("MAT1-2-1", 5000, 5100, status="unpolished")
+    call = _call([_gene("MAT1-1-1", 1000, 2000), hit], ignored=["MAT1-2-1"], idiomorph="MAT1-1",
+                 locus_class="homothallic_candidate")
+    assert hide_reason(hit, call) is None

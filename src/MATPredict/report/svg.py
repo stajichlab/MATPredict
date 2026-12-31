@@ -134,16 +134,25 @@ def hide_reason(gene: dict, call: dict) -> str | None:
       a single idiomorph. `lost_to` is set per gene name, so a loser elsewhere in the locus is drawn (its label says
       what it was set aside for); on an `undetermined` call both halves are drawn.
     * `not_counted`: a search hit with NO model that the tier ignores as a weak, clearly separated hit to the other
-      idiomorph's gene (`confidence_ignored_genes`). A modelled gene is never hidden this way.
+      idiomorph's gene (`confidence_ignored_genes`). A modelled gene is never hidden this way, and nothing is on a
+      `homothallic_candidate` or `undetermined` call.
     Calls are unchanged; only the picture follows them."""
     winner = gene.get("lost_to")
     if winner and call.get("idiomorph") not in (None, "", "undetermined"):
         if any(g.get("gene") == winner and not g.get("lost_to") and _overlaps(gene, g)
                for g in call.get("gene_evidence") or []):
             return SET_ASIDE
-    if gene.get("gene") in set(call.get("confidence_ignored_genes") or []) and not _modelled(gene):
+    if (gene.get("gene") in set(call.get("confidence_ignored_genes") or []) and not _modelled(gene)
+            and not _two_sided(call)):
         return NOT_COUNTED
     return None
+
+
+def _two_sided(call: dict) -> bool:
+    """A call whose figure must show both idiomorphs. The tier rule never builds an ignore list for these, but
+    `pipeline.py:_as_homothallic_candidate` changes the class after the tier step and keeps the old list (75 genes on
+    v0.9.0 `homothallic_candidate` calls, #381), so the figure checks the class itself."""
+    return call.get("locus_class") == "homothallic_candidate" or call.get("idiomorph") in (None, "", "undetermined")
 
 
 def label_text(gene: dict, call: dict) -> str:
@@ -175,10 +184,26 @@ def hidden_genes(call: dict, reason: str | None = None) -> list[str]:
     return out
 
 
-def figure_keys(genes: list[dict]) -> set[str]:
-    """Legend keys this figure uses: role classes, status classes, 'alt'."""
+def is_muted(gene: dict, call: dict) -> bool:
+    """Drawn muted: a gene the main figure leaves out (when the full figure shows it) or a set-aside gene it keeps."""
+    return bool(hide_reason(gene, call) or gene.get("lost_to"))
+
+
+def label_center(x0: float, x1: float, text: str) -> float:
+    """Centre of a gene's label, moved inward so the whole label stays inside the figure (#381, defect 2)."""
+    half = (len(text) * CHAR_PX + 4) / 2
+    c = (x0 + x1) / 2
+    if 2 * half >= WIDTH - 4:
+        return WIDTH / 2
+    return min(max(c, 2 + half), WIDTH - 2 - half)
+
+
+def figure_keys(genes: list[dict], call: dict | None = None) -> set[str]:
+    """Legend keys this figure uses: role classes, status classes, 'alt', and 'muted' (given the call)."""
     keys: set[str] = set()
     for g in genes:
+        if call is not None and is_muted(g, call):
+            keys.add("muted")
         keys.add(role_class(g.get("role")))
         sc = status_class(g)
         keys.add(sc)
@@ -213,7 +238,7 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool =
     for g in genes:
         x0, x1 = x(g["start"]), x(g["end"])
         half = (len(label_text(g, call)) * CHAR_PX + 4) / 2
-        c = (x0 + x1) / 2
+        c = label_center(x0, x1, label_text(g, call))
         extents.append((min(x0, c - half), max(x1, c + half)))
         modelled.append(status_class(g) != "s-hit" and is_drawn(g, call))
     lanes = assign_lanes(extents, modelled)
@@ -279,12 +304,18 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool =
         minus = g.get("strand") == "-"
         tip = min(8.0, max(3.0, (x1 - x0) * 0.3))
         fill, stroke = ROLE_FILL[rc], ROLE_STROKE[rc]
-        if hidden:
-            paint = f'fill="{MUTED}" fill-opacity="0.2" stroke="{MUTED}" stroke-width="1" stroke-dasharray="2 2"'
+        narrow_paint = None
+        if hidden or g.get("lost_to"):
+            # Muted, whether left out of the main figure or kept there as a set-aside gene (#381, defects 4 and 5);
+            # dashed still means only "no model".
+            paint = (f'fill="{MUTED}" fill-opacity="0.25" stroke="{MUTED}" stroke-width="1"'
+                     + (' stroke-dasharray="2 2"' if sc == "s-hit" else ""))
         elif sc == "s-hit":
             paint = f'fill="{stroke}" fill-opacity="0.3" stroke="{stroke}" stroke-width="1.5" stroke-dasharray="3 2"'
         elif sc == "s-disagree":
-            paint = f'fill="{fill}" stroke="{INK}" stroke-width="1.5"'
+            paint = f'fill="{fill}" stroke="{INK}" stroke-width="1.2"'
+            # A narrow exon would be all outline and lose its role colour (#381, defect 3): role outline there.
+            narrow_paint = f'fill="{fill}" stroke="{stroke}" stroke-width="1"'
         else:
             paint = f'fill="{fill}" stroke="{stroke}" stroke-width="{2 if rc == "r-var" else 1.2}"'
         tooltip = (f"{g['gene']}: {_ROLE_WORDS.get(g.get('role'), 'other gene')}, {g['start']:,}–{g['end']:,} "
@@ -296,8 +327,10 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool =
         parts.append(f'<line class="intron" x1="{x0:.1f}" y1="{mid:.1f}" x2="{x1:.1f}" y2="{mid:.1f}" '
                      f'stroke="{INK_2}" stroke-width="1"/>')
         exons = _exons(g)
+        whole = paint
         for i, (es, ee) in enumerate(exons):
             ex0, ex1 = x(es), x(ee)
+            paint = narrow_paint if narrow_paint and ex1 - ex0 < 6 else whole
             is_tip = (i == 0 and minus) or (i == len(exons) - 1 and not minus)
             if is_tip and ex1 - ex0 > 1.5:
                 tl = min(tip, ex1 - ex0)
@@ -310,11 +343,8 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool =
             else:
                 parts.append(f'<rect class="exon" x="{ex0:.1f}" y="{top:.1f}" width="{max(1.5, ex1 - ex0):.1f}" '
                              f'height="{h}" {paint}/>')
-        lx, anchor = (x0 + x1) / 2, "middle"
-        if lx < MARGIN_X + 30:
-            lx, anchor = max(x0, 2.0), "start"
-        elif lx > WIDTH - MARGIN_X - 30:
-            lx, anchor = min(x1, WIDTH - 2.0), "end"
+        paint = whole
+        lx, anchor = label_center(x0, x1, label_text(g, call)), "middle"
         style = (f'fill="{INK_2}" font-style="italic"' if sc == "s-hit"
                  else f'fill="{INK}" font-weight="{700 if rc == "r-core" else 600}"')
         label = escape(label_text(g, call))

@@ -31,7 +31,10 @@ model. They are drawn dashed because that is what they are: search hits only.
 - Left out, "not counted": a search hit **with no model** on the call's `confidence_ignored_genes`. That list is the
   pipeline's own decision (`detect/tiering.py:allele_absent_genes_to_ignore`, curator ruling 2026-09-27: other-allele
   hits under 50% identity and at least 10 points below the called allele's best modelled core gene; all or nothing
-  per call; never for `homothallic_candidate` or `undetermined`). It selects on identity only, so a modelled gene can
+  per call; the tier never builds it for `homothallic_candidate` or `undetermined` calls, **but** the v0.9.0 YAMLs
+  carry it on 75 genes, all modelled MAT1-2-1 on `homothallic_candidate` calls, because
+  `pipeline.py:_as_homothallic_candidate` reclasses the call after the tier step and keeps the list (#381). The
+  figure therefore checks the class itself: nothing is "not counted" on those calls (report format 3). It selects on identity only, so a modelled gene can
   be on it: **a gene with a model is never left out by this rule.** No new threshold was added.
 - Left out, "set aside": a `lost_to` gene that overlaps the gene it lost to, on a call with one idiomorph, model or
   not (in Mucoromycota the loser is modelled on purpose, so the classifier can score it). `lost_to` is
@@ -103,6 +106,26 @@ hits" panel.
 | *C. immitis* H538.4 MAT1-1 | 13 → 8 | MAT1-2-10, CIMG_00407 (not counted); MAT1-2-1, MAT1-2-7, MAT1-2-4 (set aside) |
 | *C. deneoformans* JEC20 a | 8 → 7 | MFalpha (set aside for MFa) |
 | *C. deneoformans* JEC21 alpha | 8 → 7 | MFa (set aside for MFalpha) |
+
+## Visual check and display fixes (report format 3)
+
+The 33-locus visual check on 28 public genomes (#381, HPCC session, interactive job 33979428, rendered at `47d5931`
+and `2bf44ba`): **the gene content of every figure was correct.** No v0.9.0 locus is split across contigs, so that
+case rests on the unit test. Five display defects were found and fixed in report format 3, each with a test in
+`tests/report/test_locus_figure.py`:
+
+1. The gene-order sentence left out set-aside genes the figure draws (e.g. the modelled MAT1-2-1 of a
+   *P. tritici-repentis* `homothallic_candidate`); it now names exactly the figure's genes.
+2. Long labels ("MFa (set aside for MFalpha)") were cut at the figure edge; labels are now kept inside.
+3. The dark "models differ" outline hid the role colour of narrow exons (RPL39); exons under 6 px keep the role
+   outline.
+4. In the full figure a modelled set-aside gene was dashed; now grey and solid (dashed only without a model), and the
+   legend covers the full figure, with a key for grey genes.
+5. A set-aside gene kept in the main figure was muted only in its label; the glyph is now grey too.
+
+And a guard: the pipeline keeps an ignore list after reclassing a call `homothallic_candidate` (75 modelled MAT1-2-1
+in v0.9.0), so "not counted" now never applies on `homothallic_candidate` or `undetermined` calls (figure, shard
+builder). No v0.9.0 figure was wrong because of it (all 75 have a model).
 
 ## Where it applies
 

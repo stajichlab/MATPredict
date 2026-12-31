@@ -6,6 +6,14 @@ branch `claude/gallant-ptolemy-6t7p72` was restarted from that `main` and carrie
 numbers, long-hit review, this handoff, the HMM measurement); they need a **new PR** when the visual check is done.
 The curator merges; do not merge, push to `main` or tag.
 
+## Tracked as issues (use these; comment there rather than adding files)
+
+- #381 visual check of format-2 figures (step 1 below)
+- #382 rebuild the site shards as format 2 (step 3)
+- #383 possible missed both-genes loci, *Diaporthe* MAT1-1-3 (step 2)
+- #384 HMG gene labels and a MAT1-1-3 profile (step 2b; plan workstream B)
+- #385 browser page `app.mjs` still on the old encoding
+
 ## Get the code
 
 On the **login node** (compute nodes cannot reach GitHub):

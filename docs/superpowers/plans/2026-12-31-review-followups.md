@@ -19,8 +19,8 @@ self-hits at 100% identity, the best case;** no divergent genome was examined lo
 |---|---|---|---|---|
 | 1 | C4: shard-builder verdicts follow the call | no | here | **merged** (PR #380) |
 | 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **merged** (PR #380, `6724b5e`, 2026-12-31); default-output change accepted by the curator |
-| 3 | A, census and visual panel | no | HPCC | census **done 2026-12-31** (note, "Census"); long hit-only ignored genes **reviewed** (35; 3 *Diaporthe* MAT1-1-3 hits flagged for the curator); still to do: the 20-genome panel |
-| 4 | A, shards rebuilt and viewer | no | HPCC + here | shards with `format: 2` published; viewer already waits for them |
+| 3 | A, census and visual panel | no | HPCC | census **done 2026-12-31** (note, "Census"); long hit-only ignored genes **reviewed** (35; 3 *Diaporthe* MAT1-1-3 hits flagged for the curator); visual panel **done 2026-12-31** (33 loci, 28 public genomes, #381: gene content correct; five display defects fixed in report format 3, accepted at `4fdbb60`, **merged** PR #386, `9c70390`) |
+| 4 | A, shards rebuilt and viewer | no | HPCC + here | shards with `format: 2` published; viewer already waits for them. **Open: #382** (HPCC, from `main` at `9c70390`) |
 | 5 | MAT1-1-3 profile (curation; with G) | no | db | profile, leave-one-genus-out, negatives |
 | 6 | B in `report` mode | no (scores written only) | HPCC | 510 + 313 scores reviewed |
 | 7 | B `on` | yes | HPCC | 510 + 313 before/after approved genome by genome |
@@ -30,7 +30,7 @@ B is the only item that changes calls.
 
 ---
 
-## A. Locus-figure semantics
+## A. Locus-figure semantics (done except the shard rebuild, #382)
 
 ### Findings
 
@@ -122,6 +122,9 @@ The main figure draws what the call counts (`report/svg.py:hide_reason`):
 
 - ~~Yes or no to the default-output change~~ **Accepted by the curator, 2026-12-31** (no detector flag: no YAML or
   GFF3 changes; the review agrees).
+- ~~Style of `lost_to` genes on `homothallic_candidate` calls~~ **Decided by the curator, 2026-12-31:** full colour,
+  no "set aside" label (also on `undetermined` calls), as built in report format 3; the gene table keeps `lost_to`.
+  Reason: all 62 *P. tritici-repentis* MAT1-2-1 models carry `lost_to: MAT1-1-3` (#384).
 - Whether to mute, by the existing 39-bit noise floor (`sub_floor_genes`), the hit-only genes of the called
   idiomorph too, so both idiomorphs are treated alike. Not built.
 - What A alone leaves wrong (point 14): A hides; it does not fix the MAT1-1-3/MAT1-2-1 HMG cross-hit (5,862

@@ -1,8 +1,10 @@
 # Handoff: PR #380, locus figures draw what the call counts (2026-12-31)
 
 For a Claude Code session (or a person) **on the HPCC**, picking up from a cloud session that had no HPCC access.
-Read `CLAUDE.md` first; it applies in full. Branch `claude/gallant-ptolemy-6t7p72`, PR
-https://github.com/stajichlab/MATPredict/pull/380. The curator merges; do not merge, push to `main` or tag.
+Read `CLAUDE.md` first; it applies in full. **PR #380 was merged on 2026-12-31 (squash, `6724b5e` on `main`).** The
+branch `claude/gallant-ptolemy-6t7p72` was restarted from that `main` and carries the follow-up commits (census
+numbers, long-hit review, this handoff, the HMM measurement); they need a **new PR** when the visual check is done.
+The curator merges; do not merge, push to `main` or tag.
 
 ## Get the code
 
@@ -16,7 +18,7 @@ cd .claude/worktrees/pr380 && git branch -u origin/claude/gallant-ptolemy-6t7p72
 # later updates: git pull   (on the login node)
 ```
 
-Commit on that branch and `git push origin claude/gallant-ptolemy-6t7p72`; the PR updates.
+Commit on that branch and `git push origin claude/gallant-ptolemy-6t7p72`, then open a new PR for it when asked.
 
 ## Read these, in this order
 
@@ -27,7 +29,7 @@ Commit on that branch and `git push origin claude/gallant-ptolemy-6t7p72`; the P
 3. `docs/notes/2026-12-31_locus-figure-semantics.md`: the rule, before/after images, the v0.9.0 census, the 35 long
    hit-only genes.
 
-## What the PR does (built, tested)
+## What #380 merged (built, tested)
 
 - `src/MATPredict/report/svg.py:hide_reason` decides what the main locus figure leaves out:
   - **not counted**: a gene on the call's `confidence_ignored_genes` **with no model** (a modelled gene is never
@@ -58,7 +60,7 @@ HPCC) is wherever `--out` pointed, probably `results/2026-12-31_locus_figure_cen
 
 ## To do, in order
 
-### 1. Visual check of about 20 real genomes (blocks merge)
+### 1. Visual check of about 20 real genomes (was meant to precede the merge; do it now)
 
 The report needs only the YAML. Extract YAMLs from the archives (one streaming pass per campaign; run as a job or
 in an interactive session, not on the login node), render, screenshot, look.
@@ -115,7 +117,7 @@ Score the HMG-box gene models (MAT1-2-1 in the 1,271 MAT1-1 loci, MAT1-1-3 in th
 `db/Ascomycota/classifiers/MAT_core/MAT1-2-1.hmm` with pyhmmer; ≥ 120 bits reads as MAT1-2-1, ≤ 101 as MAT1-1-3
 (`detect/homothallic.py` CALIBRATION). Report counts per class and order; no code change in this PR.
 
-### 3. After merge (not in this PR)
+### 3. Now that #380 is merged
 
 - Rebuild the site shards with `scripts/build_locus_shards.py` from the release tarballs (they become format 2, and
   the viewer starts hiding). Check the builder's W/L against the 271 loci in review point 1.

@@ -17,8 +17,8 @@ self-hits at 100% identity, the best case;** no divergent genome was examined lo
 
 | Step | Work | Changes calls? | Where | Done when |
 |---|---|---|---|---|
-| 1 | C4: shard-builder verdicts follow the call | no | here | **built** (this branch) |
-| 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **built** (PR #380); default-output change **accepted by the curator 2026-12-31** |
+| 1 | C4: shard-builder verdicts follow the call | no | here | **merged** (PR #380) |
+| 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **merged** (PR #380, `6724b5e`, 2026-12-31); default-output change accepted by the curator |
 | 3 | A, census and visual panel | no | HPCC | census **done 2026-12-31** (note, "Census"); long hit-only ignored genes **reviewed** (35; 3 *Diaporthe* MAT1-1-3 hits flagged for the curator); still to do: the 20-genome panel |
 | 4 | A, shards rebuilt and viewer | no | HPCC + here | shards with `format: 2` published; viewer already waits for them |
 | 5 | MAT1-1-3 profile (curation; with G) | no | db | profile, leave-one-genus-out, negatives |

@@ -276,7 +276,7 @@ matpredict detect --genome GENOME [--proteins PROTEINS] [--taxid TAXID]
 | File | Content |
 |---|---|
 | `detection_report.yaml` | Routing mode, genetic code, detected loci (family, contig, coordinates, idiomorph, confidence, `locus_class`, genes found and missing, classifier scores and margin, gene evidence), withheld loci with the reason, zygosity and two-idiomorph flags, families not detected |
-| `detected_loci.gff3` | One gene feature per found or missing gene at each locus |
+| `detected_loci.gff3` | One gene feature per found or missing gene at each locus. A gene that lost an overlapping pair is left out, except a gene model on a `homothallic_candidate` call, which is written with `lost_to=<winner>` |
 | `detected_loci.fasta` | Only with `--emit-cds-fasta` |
 | `report.html` | Readable report (see `matpredict report genome`); not with `--no-html` |
 | `report.pdf` | Only with `--pdf` |

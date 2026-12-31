@@ -22,6 +22,7 @@ from MATPredict.detect.benchmark import (
     _open_fasta_text,
     translate_gene_from_contig_sequence,
 )
+from MATPredict.detect.idiomorph import LOCUS_CLASS_HOMOTHALLIC
 from MATPredict.detect.resolution_flags import resolution_flags
 from MATPredict.detect.pipeline import DetectionOutcome, DetectionResult
 from MATPredict.detect.receptor_arrays import RECEPTOR_ARRAYS_NOTE
@@ -40,6 +41,18 @@ def _family_label(key) -> str:
 
 def _locus_id(result: DetectionResult, index: int) -> str:
     return f"{result.family_key.phylum}_{result.family_key.locus_name}_{index}"
+
+
+def _written_to_gff3(r: DetectionResult, e) -> bool:
+    """Is this gene written as a GFF3 feature?
+
+    The losing half of a resolved pair (`lost_to`) is recorded in the YAML only. The exception is a gene MODEL on a
+    `homothallic_candidate` call: that class is set after the pair was resolved and rests on both idiomorphs' genes, so
+    the model is written and marked `lost_to=<winner>` (#384; 508 of 615 modelled MAT1-2-1 on v0.9.0 candidates). A losing
+    search hit with no model stays out: it lies on the winner and adds no gene."""
+    if not getattr(e, "lost_to", None):
+        return True
+    return r.locus_class == LOCUS_CLASS_HOMOTHALLIC and str(e.status).startswith("polished")
 
 
 def write_detection_gff3(
@@ -209,8 +222,7 @@ def write_detection_gff3(
 
         primary_id = segment_ids.get(r.contig, locus_id)
 
-        # The losing half of a resolved pair is recorded in the YAML (lost_to), not written as a gene.
-        shown_genes = [e for e in r.gene_evidence if not getattr(e, "lost_to", None)]
+        shown_genes = [e for e in r.gene_evidence if _written_to_gff3(r, e)]
         for gene_index, evidence in enumerate(shown_genes):
             parent_id = segment_ids.get(evidence.contig, primary_id)
             gene_attrs = (
@@ -227,6 +239,8 @@ def write_detection_gff3(
                     f";alt_method={alt['method']};alt_contig={alt['contig']}"
                     f";alt_start={alt['start']};alt_end={alt['end']};alt_identity={alt['identity']}"
                 )
+            if getattr(evidence, "lost_to", None):
+                gene_attrs += f";lost_to={evidence.lost_to}"
             gene_id = f"{locus_id}.gene{gene_index}"
             lines.append("\t".join([
                 evidence.contig, "MATPredict", "gene", str(evidence.start), str(evidence.end),

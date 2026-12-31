@@ -119,11 +119,20 @@ Check species and the hit position relative to the MAT1-2 locus. If those specie
 both-genes loci the `homothallic_candidate` gates missed: write it up as a finding for workstream B/G, do not
 change detection in this PR.
 
-### 2b. HMG-gene labels (measurement only; plan B, "Is an Ascomycota HMM needed?")
+### 2b. HMG-gene labels (#384; measurement only)
 
-Score the HMG-box gene models (MAT1-2-1 in the 1,271 MAT1-1 loci, MAT1-1-3 in the 47 MAT1-2 loci) on
-`db/Ascomycota/classifiers/MAT_core/MAT1-2-1.hmm` with pyhmmer; ≥ 120 bits reads as MAT1-2-1, ≤ 101 as MAT1-1-3
-(`detect/homothallic.py` CALIBRATION). Report counts per class and order; no code change in this PR.
+Script `scripts/hmg_label_census.py` (tested, `tests/test_hmg_label_census_script.py`). From the worktree, as a job:
+
+```bash
+P=/bigdata/stajichlab/jstajich/projects/MATPredict
+sbatch -p batch -c 8 --mem 16G -t 8:00:00 -J hmg384 --wrap "PYTHONPATH=src <env>/bin/python scripts/hmg_label_census.py \
+  --library /bigdata/stajichlab/shared/projects/BFD/Fungi_BFD_runs/input_clean_genomes --db db --threads 8 \
+  --out $P/results/2026-12-31_hmg_labels_384 $P/results/2026-11-09_v090_ascomycota/reports_all.tar.zst"
+```
+
+Post `summary.tsv` (counts only) and the length of `missing_genomes.txt` on #384. `hmg_models.tsv` names genomes:
+keep it on the HPCC. The library path is `run_clade_panel.slurm`'s default; if many genomes are missing, the v0.9.0
+run read them from elsewhere (check its MANIFEST).
 
 ### 3. Now that #380 is merged
 

@@ -38,6 +38,7 @@ from build_cleanrun_tables import choose_run  # noqa: E402
 from build_site_data import DEFAULT_RELEASE, RELEASES, REPO, resolve_release  # noqa: E402
 
 MUCORO = {"BFD": "bfd_mucoro", "LCG": "zygolife_lcg", "JENA": "zygolife_jena"}
+SHARD_FORMAT = 2
 FIELDS = ["contig", "start", "end", "idiomorph", "confidence", "locus_class",
           "genes[name,start,end,strand,role,status,(verdict: W won | L set aside | X not counted, other gene, basis, scores)]"]
 NOTE_FIELDS = ["baseline_confidence", "tier_note", "label_unsupported_reason", "high_basis", "defective_genes"]
@@ -68,17 +69,27 @@ def _score(r):
 
 def verdicts(l):
     """{gene entry index: ["W"|"L", other gene, basis, "winner vs loser score"]} for the genes of a locus that took part in a
-    resolved idiomorph pair: W won, L was set aside (the report's gene `lost_to`, `idiomorph_resolutions`). The pair is matched by
-    gene names and, when the report gives them, by the gene's own span. A gene with no verdict gets no entry."""
+    resolved idiomorph pair that AGREES WITH THE CALL: W won, L was set aside.
+
+    `idiomorph_resolutions` lists every event, including ones the call overruled (a MAT1-2-1 that "won" a group inside a
+    MAT1-1 call). The pipeline keeps only the agreeing ones as the loser's `lost_to` (`detect/idiomorph.py:
+    lost_to_for_call`), so an event counts here only when a gene named as its loser carries `lost_to` equal to its winner.
+    The pair is matched by gene names and, when the report gives them, by the gene's own span. A gene with no verdict gets
+    no entry. (Before 2026-12-31 a gene with no `lost_to` could get L: on the v0.9.0 shards that put the called allele's
+    own gene in the set-aside group in 271 loci; review point 1 of plans/2026-12-31-review-followups.)"""
     genes, out = l.get("gene_evidence") or [], {}
     for r in l.get("idiomorph_resolutions") or []:
         win, lose = r.get("winner"), r.get("loser")
+        if not any(g.get("gene") == lose and g.get("lost_to") == win for g in genes):
+            continue
         basis, score = r.get("basis") or "", _score(r)
         for role, name, other, span in (("W", win, lose, r.get("winner_span")), ("L", lose, win, r.get("loser_span"))):
             for i, g in enumerate(genes):
                 if g.get("gene") != name or i in out or (span and [g.get("start"), g.get("end")] != list(span)):
                     continue
-                if role == "L" and g.get("lost_to") not in (None, other):
+                if role == "L" and g.get("lost_to") != other:
+                    continue
+                if role == "W" and g.get("lost_to"):
                     continue
                 out[i] = [role, other, basis, score]
                 break
@@ -87,16 +98,17 @@ def verdicts(l):
 
 def locus_row(l):
     verdict = verdicts(l)
-    # Genes the call does not count, so the viewer leaves them out of the map (as report/svg.py does): a gene with `lost_to`
-    # that no resolution entry matched still gets an L, and a weak hit to the other idiomorph's gene that the tier ignored
-    # (`confidence_ignored_genes`) gets ["X", "", "not_counted", ""].
+    # Genes the call does not count, so the viewer can leave them out of the map (the rules are report/svg.py:hide_reason):
+    # a gene with `lost_to` that no resolution entry matched still gets an L, and a search hit with no model that the tier
+    # ignored as a weak hit to the other idiomorph's gene (`confidence_ignored_genes`) gets ["X", "", "not_counted", ""]. A
+    # modelled gene on the ignore list gets no X.
     ignored = set(l.get("confidence_ignored_genes") or [])
     for i, g in enumerate(l.get("gene_evidence") or []):
         if i in verdict:
             continue
         if g.get("lost_to"):
             verdict[i] = ["L", g["lost_to"], "", ""]
-        elif g.get("gene") in ignored:
+        elif g.get("gene") in ignored and not str(g.get("status") or "").startswith("polished"):
             verdict[i] = ["X", "", "not_counted", ""]
     genes = [[g["gene"], g["start"], g["end"], g["strand"], g["role"], g["status"]] + ([verdict[i]] if i in verdict else [])
              for i, g in enumerate(l.get("gene_evidence") or [])]
@@ -169,7 +181,9 @@ def main(argv=None):
             with_notes[ds] = noted
     for ds, per in sorted(shards.items()):
         fields = FIELDS + (NOTE_FIELDS if with_notes[ds] else [])
-        data = json.dumps({"fields": fields, "loci": dict(sorted(per.items()))}, separators=(",", ":")).encode()
+        # format 2: verdicts follow the call (`verdicts`) and X marks not-counted hits, so the viewer may hide them. A shard
+        # with no format is older: web/intro/locus-view.js draws every gene of it.
+        data = json.dumps({"format": SHARD_FORMAT, "fields": fields, "loci": dict(sorted(per.items()))}, separators=(",", ":")).encode()
         path = os.path.join(a.out, f"loci_{ds}.json.gz")
         with open(path, "wb") as fh:  # mtime=0 keeps the file byte-identical between runs
             fh.write(gzip.compress(data, 9, mtime=0))

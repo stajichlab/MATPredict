@@ -11,7 +11,7 @@ from MATPredict.__main__ import main
 from MATPredict.report import pdf
 from MATPredict.report.html import _css_string, render_genome_report
 from MATPredict.report.cli import sample_name
-from MATPredict.report.svg import assign_lanes, contig_end
+from MATPredict.report.svg import assign_lanes, contig_end, drawn_genes, hidden_genes
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CASES = sorted(p.stem for p in FIXTURES.glob("*.yaml"))
@@ -64,9 +64,14 @@ def test_every_fixture_renders_and_shows_every_gene(case):
             assert g["gene"] in text
         for name in call.get("genes_missing") or []:
             assert name in text
-    # One figure per contig a call's genes lie on.
-    n_contigs = sum(len({g["contig"] for g in c.get("gene_evidence") or []}) or 1 for c in doc.get("detected") or [])
-    assert parsed.tags.count("svg") == n_contigs
+    # One main figure per contig of a call: its segments' contigs and the contigs of the genes it draws.
+    n_contigs = sum(len({s["contig"] for s in c.get("segments") or []} | {g["contig"] for g in drawn_genes(c)}) or 1
+                    for c in doc.get("detected") or [])
+    assert html.count('<figure class="fig">') == n_contigs
+    # Plus, for a call that leaves genes out, one closed panel that draws them, one figure per contig again.
+    n_all = sum(len({s["contig"] for s in c.get("segments") or []} | {g["contig"] for g in drawn_genes(c)}) or 1
+                for c in doc.get("detected") or [] if hidden_genes(c))
+    assert parsed.tags.count("svg") == n_contigs + n_all
 
 
 def test_result_sentence_for_each_outcome():

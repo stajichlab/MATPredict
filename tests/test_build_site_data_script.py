@@ -443,3 +443,29 @@ def test_locus_rows_mark_genes_the_call_does_not_count():
     assert len(genes[0]) == 6
     assert genes[1][6] == ["L", "MAT1-2-1", "", ""]
     assert genes[2][6] == ["X", "", "not_counted", ""]
+
+
+def test_a_resolution_the_call_overruled_labels_no_gene():
+    """Review point 1 (plans/2026-12-31-review-followups.review.md): in a MAT1-1 call, an event where MAT1-2-1 beat the
+    real MAT1-1-3 is in `idiomorph_resolutions` but the pipeline set no `lost_to` for it. Neither gene gets a verdict, so
+    the viewer cannot hide the called idiomorph's own gene."""
+    bls = _load("build_locus_shards")
+    locus = dict(contig="c1", start=1, end=99, idiomorph="MAT1-1", confidence="high", locus_class="mat_locus",
+                 idiomorph_resolutions=[
+                     dict(winner="MAT1-2-1", loser="MAT1-1-3", basis="first_pass_identity", winner_identity=40.0, loser_identity=35.0),
+                     dict(winner="MAT1-1-1", loser="MAT1-2-4", basis="first_pass_identity", winner_identity=99.0, loser_identity=30.0)],
+                 gene_evidence=[
+        dict(gene="MAT1-1-1", start=10, end=40, strand="+", role="core_MAT", status="polished_agree", lost_to=None),
+        dict(gene="MAT1-2-4", start=15, end=25, strand="+", role="core_MAT", status="unpolished", lost_to="MAT1-1-1"),
+        dict(gene="MAT1-1-3", start=50, end=70, strand="+", role="core_MAT", status="polished_agree", lost_to=None),
+        dict(gene="MAT1-2-1", start=52, end=68, strand="+", role="core_MAT", status="unpolished", lost_to=None)])
+    genes = bls.locus_row(locus)[6]
+    assert genes[0][6][0] == "W" and genes[1][6][0] == "L"
+    assert len(genes[2]) == 6 and len(genes[3]) == 6     # the overruled event labels neither gene
+
+
+def test_a_modelled_gene_on_the_ignore_list_gets_no_mark():
+    bls = _load("build_locus_shards")
+    locus = dict(contig="c1", start=1, end=99, idiomorph="MAT1-2", confidence_ignored_genes=["MAT1-1-1"], gene_evidence=[
+        dict(gene="MAT1-1-1", start=70, end=80, strand="+", role="core_MAT", status="polished_single", lost_to=None)])
+    assert len(bls.locus_row(locus)[6][0]) == 6

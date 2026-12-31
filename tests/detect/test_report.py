@@ -509,3 +509,33 @@ def test_write_detection_report_routing_mode_defaults_to_null(tmp_path):
     out = tmp_path / "unrouted.yaml"
     write_detection_report(OUTCOME, out)
     assert yaml.safe_load(out.read_text())["routing_mode"] is None
+
+
+def _gff3_gene_rows(tmp_path, locus_class, idiomorph):
+    """Gene rows of a locus shaped like *P. tritici-repentis* GCA_022578365.1: the MAT1-2-1 model lost to a MAT1-1-3 hit."""
+    def ev(name, start, end, status, lost_to=None):
+        return GeneEvidence(gene_name=name, role="core_MAT", contig="c1", start=start, end=end, strand="+", identity=50.0,
+                            coverage=60.0, reference_record_id="r1", method="tblastn", status=status, lost_to=lost_to)
+    result = DetectionResult(
+        family_key=FamilyKey("Ascomycota", "MAT"), contig="c1", start=100, end=900, confidence="medium",
+        idiomorph=idiomorph, ambiguous_with=[], genes_found=["MAT1-2-1", "MAT1-1-3", "MAT1-1-1", "MAT1-2-7"],
+        genes_missing=[], fragmented=False, segments=[LocusSegment("c1", 100, 900)], locus_class=locus_class,
+        gene_evidence=[ev("MAT1-2-1", 100, 400, "polished_disagree", "MAT1-1-3"), ev("MAT1-1-3", 200, 290, "unpolished"),
+                       ev("MAT1-1-1", 600, 900, "polished_agree"), ev("MAT1-2-7", 650, 700, "unpolished", "MAT1-1-1")])
+    out = tmp_path / "o.gff3"
+    write_detection_gff3(DetectionOutcome(results=[result], not_detected=[]), out)
+    rows = [l.split("\t") for l in out.read_text().splitlines() if not l.startswith("#")]
+    return {dict(kv.split("=", 1) for kv in r[8].split(";"))["Name"]: r[8] for r in rows if r[2] == "gene"}
+
+
+def test_gff3_writes_a_set_aside_model_on_a_homothallic_candidate(tmp_path):
+    """The call rests on both genes, so the model is written and marked; a set-aside search hit with no model is not (#384)."""
+    rows = _gff3_gene_rows(tmp_path, "homothallic_candidate", "undetermined")
+    assert set(rows) == {"MAT1-2-1", "MAT1-1-3", "MAT1-1-1"}
+    assert rows["MAT1-2-1"].endswith(";lost_to=MAT1-1-3")
+    assert "lost_to" not in rows["MAT1-1-3"] and "lost_to" not in rows["MAT1-1-1"]
+
+
+def test_gff3_still_leaves_set_aside_genes_out_of_other_calls(tmp_path):
+    for locus_class, idiomorph in (("mat_locus", "MAT1-1"), ("mat_locus", "undetermined")):
+        assert set(_gff3_gene_rows(tmp_path, locus_class, idiomorph)) == {"MAT1-1-3", "MAT1-1-1"}

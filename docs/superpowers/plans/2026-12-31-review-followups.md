@@ -18,8 +18,8 @@ self-hits at 100% identity, the best case;** no divergent genome was examined lo
 | Step | Work | Changes calls? | Where | Done when |
 |---|---|---|---|---|
 | 1 | C4: shard-builder verdicts follow the call | no | here | **built** (this branch) |
-| 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **built** (this branch); curator says yes to the default-output change |
-| 3 | A, census and visual panel | no | HPCC | the census table and 20-genome panel are in the note |
+| 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **built** (PR #380); default-output change **accepted by the curator 2026-12-31** |
+| 3 | A, census and visual panel | no | HPCC | `scripts/locus_figure_census.py` run on the campaigns; `summary.tsv` and the 20-genome panel in the note |
 | 4 | A, shards rebuilt and viewer | no | HPCC + here | shards with `format: 2` published; viewer already waits for them |
 | 5 | MAT1-1-3 profile (curation; with G) | no | db | profile, leave-one-genus-out, negatives |
 | 6 | B in `report` mode | no (scores written only) | HPCC | 510 + 313 scores reviewed |
@@ -102,7 +102,9 @@ The main figure draws what the call counts (`report/svg.py:hide_reason`):
   (`web/intro/locus-view.test.mjs`), including a homothallic candidate (both core genes drawn), an `undetermined`
   call, a modelled gene on the ignore list, a non-overlapping loser, a split locus, an old-format YAML with no ignore
   list, and an old shard.
-- **On the HPCC before merge** (step 3):
+- **On the HPCC before merge** (step 3). The census is `scripts/locus_figure_census.py` (tested,
+  `tests/test_locus_figure_census_script.py`); it also answers the `lost_to_for_call` question below
+  (`lost_to_own_idiomorph.tsv`). The cloud session that built this has no HPCC access.
   - Census over `reports_all.tar.zst`: ignored genes by status, identity, coverage and bitscore; how many have a model
     or ≥ 50% coverage; how many genes and loci the figure change leaves out, per phylum (effect size, point 14).
   - Visual panel of about 20 real genomes from the campaign YAMLs: a MAT1-1 locus with a real MAT1-1-3; a
@@ -118,7 +120,8 @@ The main figure draws what the call counts (`report/svg.py:hide_reason`):
 
 ### Open for the curator
 
-- Yes or no to the default-output change (no detector flag: no YAML or GFF3 changes; the review agrees).
+- ~~Yes or no to the default-output change~~ **Accepted by the curator, 2026-12-31** (no detector flag: no YAML or
+  GFF3 changes; the review agrees).
 - Whether to mute, by the existing 39-bit noise floor (`sub_floor_genes`), the hit-only genes of the called
   idiomorph too, so both idiomorphs are treated alike. Not built.
 - What A alone leaves wrong (point 14): A hides; it does not fix the MAT1-1-3/MAT1-2-1 HMG cross-hit (5,862

@@ -224,3 +224,6 @@ the plan is revised in place.
 
 Not verified here, and carried into the plan as HPCC work: campaign-scale `confidence_ignored_genes`; whether v0.9.0
 reports were written with the current `lost_to_for_call` filter.
+
+**Curator, 2026-12-31:** the change to the default `report.html` is accepted (point 3). The census of point 2 and
+point 14 is `scripts/locus_figure_census.py`, to be run on the HPCC.

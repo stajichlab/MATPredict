@@ -6,6 +6,8 @@ release completed.
 
 ## [Unreleased]
 
+- Tests: `web/intro/reads/grouping.test.mjs` expects the `not_typable` count that `summarize` has returned since #325, and checks it (#387). CI now runs the Node tests (`node` job in `tests.yml`, Node 22, 40 tests); none ran in CI before.
+
 - **GFF3 output changes on `homothallic_candidate` calls** (#384; curator 2026-12-31): a gene model that lost an overlapping pair is now written to `detected_loci.gff3` with `lost_to=<winner>` (and gets its CDS with `--emit-cds-fasta`). Before, the GFF3 left out the MAT1-2-1 model of 508 of the 615 v0.9.0 Ascomycota candidates that have one. Other calls, search hits with no model, `detection_report.yaml` and every call are unchanged. The `.geneN` numbers in the `ID` attribute can shift at these loci.
 
 - Report format 3: display fixes from the 33-locus visual check of the format-2 locus figures (#381). The gene-order sentence names exactly the figure's genes; labels stay inside the figure; narrow exons of models that differ between tools keep their role colour; set-aside genes are grey (dashed only without a model) in both figures, and the legend covers the full figure; "not counted" never applies on `homothallic_candidate` or `undetermined` calls (figure and shard builder), and there a `lost_to` gene is not greyed or labelled "set aside". The grey and narrow-exon colours are set by CSS classes, since the page CSS overrides SVG attributes. Gene content of the figures unchanged; no change to the YAML, GFF3 or any call. `docs/notes/2026-12-31_locus-figure-semantics.md`.

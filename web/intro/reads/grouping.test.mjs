@@ -51,8 +51,15 @@ test("keys are paths, levels count down the tree, and every row is in exactly on
 });
 
 test("summarize counts species, runs and the confidence kinds, with both provisional kinds together", () => {
-  assert.deepEqual(summarize(ROWS), { species: 7, runs: 102, confirmed: 3, provisional: 2, unvalidated: 1, withheld: 1 });
-  assert.deepEqual(summarize([]), { species: 0, runs: 0, confirmed: 0, provisional: 0, unvalidated: 0, withheld: 0 });
+  const none = { species: 0, runs: 0, confirmed: 0, provisional: 0, unvalidated: 0, not_typable: 0, withheld: 0 };
+  assert.deepEqual(summarize(ROWS), { ...none, species: 7, runs: 102, confirmed: 3, provisional: 2, unvalidated: 1, withheld: 1 });
+  assert.deepEqual(summarize([]), none);
+});
+
+test("summarize counts 'not typable by presence' on its own, not as provisional (#325, #387)", () => {
+  const t = summarize([sp("Ustilago maydis", "Basidiomycota", "Ustilaginomycetes", "Ustilaginales", "not typable by presence", 3)]);
+  assert.equal(t.not_typable, 1);
+  assert.equal(t.provisional, 0);
 });
 
 test("filtering rows first leaves the keys of the groups that remain unchanged", () => {

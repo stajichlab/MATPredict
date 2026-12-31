@@ -30,3 +30,14 @@ jobs:
           pixi run matpredict --version
           pixi run matpredict detect --help > /dev/null
           pixi run bash -c 'for t in tblastn diamond miniprot exonerate mafft augustus taxonkit; do command -v $t > /dev/null || { echo "missing $t"; exit 1; }; done'
+
+  # The browser code's unit tests (plain node:test, no packages). Before #387 no CI job ran them.
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Node tests
+        run: node --test $(find web -name '*.test.mjs' -not -path '*/node_modules/*' | sort)

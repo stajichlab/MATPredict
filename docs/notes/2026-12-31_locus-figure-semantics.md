@@ -31,19 +31,28 @@ model. They are drawn dashed because that is what they are: search hits only.
 - Left out, "not counted": a search hit **with no model** on the call's `confidence_ignored_genes`. That list is the
   pipeline's own decision (`detect/tiering.py:allele_absent_genes_to_ignore`, curator ruling 2026-09-27: other-allele
   hits under 50% identity and at least 10 points below the called allele's best modelled core gene; all or nothing
-  per call; never for `homothallic_candidate` or `undetermined`). It selects on identity only, so a modelled gene can
-  be on it: **a gene with a model is never left out by this rule.** No new threshold was added.
+  per call; the function returns nothing for `homothallic_candidate` or `undetermined`). A call re-classed after the
+  tier step (`detect/pipeline.py:_as_homothallic_candidate`) keeps the list of its earlier vote, so the YAML can still
+  carry one there: 75 genes in v0.9.0, all MAT1-2-1, all with a model, so all are drawn. `hide_reason` has no guard for
+  that case. The list selects on identity only, so a modelled gene can be on it: **a gene with a model is never left out
+  by this rule.** No new threshold was added.
 - Left out, "set aside": a `lost_to` gene that overlaps the gene it lost to, on a call with one idiomorph, model or
   not (in Mucoromycota the loser is modelled on purpose, so the classifier can score it). `lost_to` is
-  per gene name, so a loser elsewhere in the locus is drawn, muted, as "(set aside for X)". Nothing is set aside from
+  per gene name, so a loser elsewhere in the locus is drawn as "(set aside for X)"; only its label is muted, the gene
+  keeps its normal colour and outline. Nothing is set aside from
   an `undetermined` call's figure.
-- A dashed outline means only "search hit, no gene model".
+- A dashed outline means only "search hit, no gene model" in the main figure. In the opened panel every left-out gene is
+  dashed, also one that has a model.
 - Models that differ between exonerate and miniprot: solid fill, dark outline, the other tool's model as a bar.
-- The gene-order sentence lists the genes the figure draws. A split locus keeps one figure per segment contig.
+- The gene-order sentence lists the genes the figure draws, **except** `lost_to` genes (`report/html.py:_gene_order`),
+  also on `undetermined` calls. So it can omit a drawn, modelled gene: MAT1-2-1 in GCA_022578365.1 (*Pyrenophora
+  tritici-repentis*, `homothallic_candidate`). A split locus keeps one figure per segment contig.
 - Every gene stays in the gene table and the YAML. The GFF3 already left `lost_to` genes out; ignored genes are in it.
 
-These are self-hits on curated records (100% identity), the best case. The HPCC census and the 20-genome visual
-panel in the plan (step 3) come before merge.
+These are self-hits on curated records (100% identity), the best case. The HPCC census is below. The visual check of
+real genomes was done on 2026-12-31, after the merge: 33 loci of 28 public genomes, gene content correct in all, five
+display or text defects open. The table and the defects are in issue #381. No v0.9.0 call is split across contigs (0 of
+27,752 called loci), so only the unit test covers a split locus.
 
 ## Census of the v0.9.0 campaigns (measured)
 
@@ -63,7 +72,7 @@ from the call's family. Per-gene tables stay on the HPCC (they name local isolat
 | … with a model (stay drawn) | 575 (6.2%) | 6 | 421 (79.7%) |
 | … with coverage ≥ 50% | 1,017 | 36 | 55 |
 | Genes with `lost_to` | 10,817 | 485 | 779 |
-| … drawn, muted (do not overlap their winner) | 1,804 (16.7%) | 12 | 21 |
+| … drawn with a muted label (do not overlap their winner) | 1,804 (16.7%) | 12 | 21 |
 | `lost_to` genes of the called idiomorph (MAT1-1/MAT1-2 calls) | 0 | 0 | 0 |
 
 What it settles:
@@ -89,8 +98,8 @@ MTLalpha2 in three MTLa calls (30%, 57 bits); MFa/MFalpha pheromone hits at 26�
 cover). Hiding them from the main figure is judged safe.
 
 Three are worth a curator's look, as a detection question, not a figure one: MAT1-1-3 at 35–36% identity, 60%
-coverage, 75–76 bits, in MAT1-2 calls of GCA_055944425.1, GCA_023703485.1 and GCA_024586255.1 (assembly names suggest
-*Diaporthe*; not checked). If these species are homothallic, they are both-genes loci the `homothallic_candidate`
+coverage, 75–76 bits, in MAT1-2 calls of GCA_055944425.1, GCA_023703485.1 and GCA_024586255.1 (all three are
+*Diaporthe caulivora*, from `genomes.tsv`; positions and the resolved pairs are in issue #383). If this species is homothallic (not checked), they are both-genes loci the `homothallic_candidate`
 gates missed (review point 2's case). The figure still names them and draws them in the "Show the figure with these
 hits" panel.
 

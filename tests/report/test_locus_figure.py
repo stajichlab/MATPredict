@@ -11,6 +11,7 @@ import html
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 from MATPredict.report.html import render_genome_report
@@ -63,8 +64,8 @@ def test_set_aside_and_not_counted_genes_are_not_drawn():
 def test_show_all_draws_every_gene_and_mutes_the_left_out_ones():
     glyphs = _glyphs(locus_svg(CALL, "c1", "f", "MAT1-2 locus", show_all=True))
     assert set(glyphs) == {g["gene"] for g in GENES}
-    assert glyphs["MAT1-1-1"].endswith("hidden-gene") and glyphs["MAT1-1-3"].endswith("hidden-gene")
-    assert not glyphs["MAT1-2-1"].endswith("hidden-gene")
+    assert "hidden-gene" in glyphs["MAT1-1-1"].split() and "hidden-gene" in glyphs["MAT1-1-3"].split()
+    assert "muted" in glyphs["MAT1-1-1"].split() and "hidden-gene" not in glyphs["MAT1-2-1"].split()
 
 
 def test_a_gene_with_a_model_is_never_hidden_by_the_ignore_list():
@@ -223,3 +224,46 @@ def test_nothing_is_not_counted_on_a_homothallic_candidate_even_with_a_kept_igno
     call = _call([_gene("MAT1-1-1", 1000, 2000), hit], ignored=["MAT1-2-1"], idiomorph="MAT1-1",
                  locus_class="homothallic_candidate")
     assert hide_reason(hit, call) is None
+
+
+def _computed_paint(tmp_path, call):
+    """What the browser paints for each gene of the main figure (node + playwright; skipped without them)."""
+    import json
+    import shutil
+    import subprocess
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    page = tmp_path / "page.html"
+    page.write_text(render_genome_report({"detected": [call], "not_detected": [], "families_attempted": []}, sample="s"))
+    script = Path(__file__).with_name("computed_paint.mjs")
+    r = subprocess.run(["node", str(script), str(page)], capture_output=True, text=True)
+    if r.returncode and "playwright" in r.stderr.lower():
+        pytest.skip("playwright not available to node")
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout.splitlines()[-1])
+
+
+GREY = "rgb(95, 104, 115)"      # --muted, light theme
+INK = "rgb(27, 31, 36)"         # --ink
+
+
+def test_on_screen_a_kept_set_aside_gene_is_grey_and_a_narrow_disagree_exon_keeps_its_colour(tmp_path):
+    """#381 acceptance check: the CSS, not only the SVG attributes, must give these colours."""
+    genes = [_gene("MAT1-2-1", 1000, 2000, status="polished_disagree"),
+             _gene("MAT1-1-1", 6000, 6400, lost_to="MAT1-2-1"),
+             _gene("RPL39", 8000, 8010, status="polished_disagree", role="flanking_conserved")]
+    paint = _computed_paint(tmp_path, _call(genes))
+    loser = paint["MAT1-1-1 (set aside for MAT1-2-1)"]
+    assert loser["label"] == GREY and all(e["fill"] == GREY and float(e["fillOpacity"]) < 0.5 for e in loser["exons"])
+    assert all(e["narrow"] and e["stroke"] != INK for e in paint["RPL39"]["exons"])
+    assert all(e["stroke"] == INK for e in paint["MAT1-2-1"]["exons"])        # a wide disagree exon keeps the cue
+
+
+def test_on_a_homothallic_candidate_a_lost_to_gene_is_neither_grey_nor_labelled_set_aside(tmp_path):
+    """#381 question: on a both-genes call the identity rule can name the real gene the loser (P. tritici-repentis)."""
+    genes = [_gene("MAT1-1-1", 1000, 2000), _gene("MAT1-2-1", 3000, 4000, lost_to="MAT1-1-3"),
+             _gene("MAT1-1-3", 3500, 3600, status="unpolished")]
+    call = _call(genes, idiomorph="undetermined", locus_class="homothallic_candidate")
+    paint = _computed_paint(tmp_path, call)
+    assert "MAT1-2-1" in paint and paint["MAT1-2-1"]["label"] != GREY
+    assert all(e["fill"] != GREY for e in paint["MAT1-2-1"]["exons"])

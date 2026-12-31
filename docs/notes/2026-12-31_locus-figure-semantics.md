@@ -131,6 +131,14 @@ case rests on the unit test. Five display defects were found and fixed in report
    legend covers the full figure, with a key for grey genes.
 5. A set-aside gene kept in the main figure was muted only in its label; the glyph is now grey too.
 
+The acceptance re-render at `74f8d03` (#381) found defects 3 and 5 still visible on screen: the page CSS overrides
+SVG presentation attributes, and the first tests read only the attributes. Fixed with classes (`muted` on the gene,
+`narrow` on the exon) and CSS rules, and a test that reads the colours the browser computes
+(`tests/report/computed_paint.mjs`, run from `test_locus_figure.py`; it fails without the rules). On the curator
+question raised there: on a `homothallic_candidate` or `undetermined` call a `lost_to` gene is no longer grey or
+labelled "set aside", since the call rests on both genes and the identity rule can name the real gene the loser
+(all 62 *P. tritici-repentis* MAT1-2-1 models carry `lost_to: MAT1-1-3`, #384). The gene table still shows `lost_to`.
+
 And a guard: the pipeline keeps an ignore list after reclassing a call `homothallic_candidate` (75 modelled MAT1-2-1
 in v0.9.0), so "not counted" now never applies on `homothallic_candidate` or `undetermined` calls (figure, shard
 builder). No v0.9.0 figure was wrong because of it (all 75 have a model).

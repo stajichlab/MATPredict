@@ -966,6 +966,9 @@ figcaption{font-size:12px;color:var(--muted);margin-top:2px}
 .locus-fig .exon{stroke:var(--c);fill:var(--c)}
 .locus-fig .r-var:not(.s-hit) .exon{fill:var(--surface)}
 .locus-fig .s-disagree .exon{stroke:var(--ink)}
+.locus-fig .s-disagree .exon.narrow{stroke:var(--c)}
+.locus-fig .muted .exon{fill:var(--muted);stroke:var(--muted);fill-opacity:.25}
+.locus-fig .muted .gene-label{fill:var(--muted);font-weight:400}
 .locus-fig .gene-label{fill:var(--ink)} .locus-fig .s-hit .gene-label{fill:var(--ink-2)}
 .locus-fig .alt{fill:var(--ink-2)}
 .legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:8px 0 4px;font-size:12px;color:var(--ink-2)}

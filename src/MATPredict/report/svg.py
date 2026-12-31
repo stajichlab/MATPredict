@@ -160,7 +160,7 @@ def label_text(gene: dict, call: dict) -> str:
     hidden, name = hide_reason(gene, call), str(gene.get("gene"))
     if hidden == NOT_COUNTED:
         return name + " (not counted)"
-    if hidden == SET_ASIDE or gene.get("lost_to"):
+    if hidden == SET_ASIDE or (gene.get("lost_to") and not _two_sided(call)):
         return f"{name} (set aside for {gene['lost_to']})"
     return name
 
@@ -185,8 +185,10 @@ def hidden_genes(call: dict, reason: str | None = None) -> list[str]:
 
 
 def is_muted(gene: dict, call: dict) -> bool:
-    """Drawn muted: a gene the main figure leaves out (when the full figure shows it) or a set-aside gene it keeps."""
-    return bool(hide_reason(gene, call) or gene.get("lost_to"))
+    """Drawn muted: a gene the main figure leaves out (when the full figure shows it) or a set-aside gene it keeps.
+    On a `homothallic_candidate` or `undetermined` call a `lost_to` gene is not muted: the call rests on both genes,
+    and there the identity rule can name the real gene the loser (all 62 *P. tritici-repentis* MAT1-2-1, #381/#384)."""
+    return bool(hide_reason(gene, call) or (gene.get("lost_to") and not _two_sided(call)))
 
 
 def label_center(x0: float, x1: float, text: str) -> float:
@@ -305,7 +307,8 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool =
         tip = min(8.0, max(3.0, (x1 - x0) * 0.3))
         fill, stroke = ROLE_FILL[rc], ROLE_STROKE[rc]
         narrow_paint = None
-        if hidden or g.get("lost_to"):
+        muted = is_muted(g, call)
+        if muted:
             # Muted, whether left out of the main figure or kept there as a set-aside gene (#381, defects 4 and 5);
             # dashed still means only "no model".
             paint = (f'fill="{MUTED}" fill-opacity="0.25" stroke="{MUTED}" stroke-width="1"'
@@ -323,14 +326,19 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool =
         if hidden:
             tooltip += "; " + ("set aside for the overlapping " + str(g["lost_to"]) if hidden == SET_ASIDE
                                else "weak hit to the other idiomorph's gene, not counted by the call")
-        parts.append(f'<g class="gene {rc} {sc}{" hidden-gene" if hidden else ""}"><title>{escape(tooltip)}</title>')
+        # The classes carry the paint on screen: the page's CSS overrides presentation attributes (#381 acceptance
+        # check), so `muted` and `narrow` have CSS rules in report/html.py; the attributes serve standalone SVG.
+        parts.append(f'<g class="gene {rc} {sc}{" hidden-gene" if hidden else ""}{" muted" if muted else ""}">'
+                     f'<title>{escape(tooltip)}</title>')
         parts.append(f'<line class="intron" x1="{x0:.1f}" y1="{mid:.1f}" x2="{x1:.1f}" y2="{mid:.1f}" '
                      f'stroke="{INK_2}" stroke-width="1"/>')
         exons = _exons(g)
         whole = paint
         for i, (es, ee) in enumerate(exons):
             ex0, ex1 = x(es), x(ee)
-            paint = narrow_paint if narrow_paint and ex1 - ex0 < 6 else whole
+            narrow = bool(narrow_paint) and ex1 - ex0 < 6
+            paint = narrow_paint if narrow else whole
+            ecls = "exon narrow" if narrow else "exon"
             is_tip = (i == 0 and minus) or (i == len(exons) - 1 and not minus)
             if is_tip and ex1 - ex0 > 1.5:
                 tl = min(tip, ex1 - ex0)
@@ -338,17 +346,17 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool =
                     pts = [(ex0, mid), (ex0 + tl, top), (ex1, top), (ex1, top + h), (ex0 + tl, top + h)]
                 else:
                     pts = [(ex0, top), (ex1 - tl, top), (ex1, mid), (ex1 - tl, top + h), (ex0, top + h)]
-                parts.append('<polygon class="exon" points="' + " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
+                parts.append(f'<polygon class="{ecls}" points="' + " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
                              + f'" {paint}/>')
             else:
-                parts.append(f'<rect class="exon" x="{ex0:.1f}" y="{top:.1f}" width="{max(1.5, ex1 - ex0):.1f}" '
+                parts.append(f'<rect class="{ecls}" x="{ex0:.1f}" y="{top:.1f}" width="{max(1.5, ex1 - ex0):.1f}" '
                              f'height="{h}" {paint}/>')
         paint = whole
         lx, anchor = label_center(x0, x1, label_text(g, call)), "middle"
         style = (f'fill="{INK_2}" font-style="italic"' if sc == "s-hit"
                  else f'fill="{INK}" font-weight="{700 if rc == "r-core" else 600}"')
         label = escape(label_text(g, call))
-        if hidden or g.get("lost_to"):
+        if muted:
             style = f'fill="{MUTED}" font-weight="400"'
         parts.append(f'<text class="gene-label" x="{lx:.1f}" y="{top - 4:.1f}" text-anchor="{anchor}" '
                      f'font-size="12" {FONT} {style}>{label}</text>')

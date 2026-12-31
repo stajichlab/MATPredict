@@ -101,14 +101,16 @@ def locus_row(l):
     # Genes the call does not count, so the viewer can leave them out of the map (the rules are report/svg.py:hide_reason):
     # a gene with `lost_to` that no resolution entry matched still gets an L, and a search hit with no model that the tier
     # ignored as a weak hit to the other idiomorph's gene (`confidence_ignored_genes`) gets ["X", "", "not_counted", ""]. A
-    # modelled gene on the ignore list gets no X.
+    # modelled gene on the ignore list gets no X, and nothing on a `homothallic_candidate` or `undetermined` call does
+    # (the pipeline can keep an ignore list after reclassing a call homothallic; #381).
     ignored = set(l.get("confidence_ignored_genes") or [])
     for i, g in enumerate(l.get("gene_evidence") or []):
         if i in verdict:
             continue
         if g.get("lost_to"):
             verdict[i] = ["L", g["lost_to"], "", ""]
-        elif g.get("gene") in ignored and not str(g.get("status") or "").startswith("polished"):
+        elif (g.get("gene") in ignored and not str(g.get("status") or "").startswith("polished")
+              and l.get("locus_class") != "homothallic_candidate" and l.get("idiomorph") not in (None, "", "undetermined")):
             verdict[i] = ["X", "", "not_counted", ""]
     genes = [[g["gene"], g["start"], g["end"], g["strand"], g["role"], g["status"]] + ([verdict[i]] if i in verdict else [])
              for i, g in enumerate(l.get("gene_evidence") or [])]

@@ -15,8 +15,9 @@ from MATPredict.detect.provenance import running_version
 from MATPredict.report.svg import NOT_COUNTED, SET_ASIDE, drawn_genes, figure_keys, hidden_genes, locus_svg
 
 #: Bumped when a rendering change makes report.html differ for the same YAML. 2: locus figures draw what the call
-#: counts (docs/notes/2026-12-31_locus-figure-semantics.md).
-REPORT_FORMAT = 2
+#: counts (docs/notes/2026-12-31_locus-figure-semantics.md). 3: the display fixes of #381 (muted set-aside genes,
+#: labels kept inside the figure, gene-order sentence = figure, legend for the full figure).
+REPORT_FORMAT = 3
 
 _CONF_RANK = {"high": 3, "medium": 2, "low": 1}
 
@@ -185,10 +186,10 @@ def _ignored(call: dict) -> set[str]:
 # ---------------------------------------------------------------- result
 
 def _gene_order(call: dict) -> str:
-    """Genes on the call's main contig, left to right; core genes in bold. The figure's genes (`drawn_genes`), less any
-    gene set aside in a resolved pair, so the sentence and the figure agree."""
-    genes = sorted((g for g in drawn_genes(call)
-                    if g.get("contig") == call.get("contig") and not g.get("lost_to")),
+    """Genes on the call's main contig, left to right; core genes in bold. Exactly the main figure's genes
+    (`drawn_genes`), so the sentence and the figure agree (#381, defect 1: a set-aside gene the figure keeps, such as
+    on an `undetermined` call, was left out of the sentence)."""
+    genes = sorted((g for g in drawn_genes(call) if g.get("contig") == call.get("contig")),
                    key=lambda g: g.get("start") or 0)
     seen: list[str] = []
     for g in genes:
@@ -469,6 +470,7 @@ def _legend(keys: set[str]) -> str:
         ("s-disagree", '<span class="key key-disagree"></span>structure differs between tools'),
         ("alt", '<span class="key key-alt"></span>other tool\'s model'),
         ("s-hit", '<span class="key key-hit"></span>search hit only'),
+        ("muted", '<span class="key key-muted"></span>set aside or not counted (grey; dashed if no model)'),
     ]
     if not keys & {"s-disagree", "s-hit"}:
         keys = keys - {"s-model"}
@@ -543,7 +545,8 @@ def _locus_card(i: int, call: dict, show_family: bool) -> str:
     if call.get("idiomorph_class") and call.get("idiomorph_class") != call.get("idiomorph"):
         facts.insert(1, ("Cross-lineage class", e(call.get("idiomorph_class"))))
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
-    keys = figure_keys(drawn_genes(call))
+    # The legend covers the closed full figure too when there is one (#381, defect 4).
+    keys = figure_keys(call.get("gene_evidence") or [] if hidden_genes(call) else drawn_genes(call), call)
     return f'''
 <section class="card locus" id="locus-{i}" aria-labelledby="locus-{i}-h">
   <div class="locus-top">
@@ -963,6 +966,9 @@ figcaption{font-size:12px;color:var(--muted);margin-top:2px}
 .locus-fig .exon{stroke:var(--c);fill:var(--c)}
 .locus-fig .r-var:not(.s-hit) .exon{fill:var(--surface)}
 .locus-fig .s-disagree .exon{stroke:var(--ink)}
+.locus-fig .s-disagree .exon.narrow{stroke:var(--c)}
+.locus-fig .muted .exon{fill:var(--muted);stroke:var(--muted);fill-opacity:.25}
+.locus-fig .muted .gene-label{fill:var(--muted);font-weight:400}
 .locus-fig .gene-label{fill:var(--ink)} .locus-fig .s-hit .gene-label{fill:var(--ink-2)}
 .locus-fig .alt{fill:var(--ink-2)}
 .legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:8px 0 4px;font-size:12px;color:var(--ink-2)}
@@ -976,6 +982,7 @@ figcaption{font-size:12px;color:var(--muted);margin-top:2px}
 .key-disagree{background:var(--other);border:1.5px solid var(--ink)}
 .key-alt{height:3px;background:var(--ink-2)}
 .key-hit{border:1.5px dotted var(--ink-2);background:var(--line)}
+.key-muted{border:1px solid var(--muted);background:var(--line)}
 .facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0}
 .facts>div{flex:1 1 200px;min-width:0}
 .facts>.wide-fact{flex-basis:100%}

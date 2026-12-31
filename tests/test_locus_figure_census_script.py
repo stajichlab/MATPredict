@@ -47,3 +47,13 @@ def test_census_of_a_tar_zst(tmp_path):
     tar.parent.mkdir()
     subprocess.run(f"tar -C {tmp_path / 'c'} -cf - af293 | zstd -q -o {tar}", shell=True, check=True)
     _check(_run(tmp_path, tar))
+
+
+def test_the_phylum_comes_from_the_call_family_when_the_run_names_none(tmp_path):
+    import yaml
+    doc = yaml.safe_load(FIXTURE.read_text())
+    doc["run"]["phylum"] = None
+    run = tmp_path / "runs" / "af293"
+    run.mkdir(parents=True)
+    (run / "detection_report.yaml").write_text(yaml.safe_dump(doc))
+    assert _run(tmp_path, tmp_path / "runs")["summary.tsv"][1][1] == "Ascomycota"

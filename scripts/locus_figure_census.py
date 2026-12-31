@@ -66,8 +66,10 @@ def census(sources: list[str]):
     for src in sources:
         label = Path(src).parent.name if src.endswith(".tar.zst") else Path(src).name
         for genome, doc in iter_reports(src):
-            phylum = (doc.get("run") or {}).get("phylum") or ""
             for call in doc.get("detected") or []:
+                # The call's family names its phylum ("Ascomycota:MAT"); `run.phylum` is empty when the phylum came
+                # from the taxid, which split the first census (2026-12-31) into a named and a blank row.
+                phylum = str(call.get("family") or "").split(":")[0] or (doc.get("run") or {}).get("phylum") or ""
                 c = summary[(label, phylum)]
                 c["loci"] += 1
                 reasons = [hide_reason(g, call) for g in call.get("gene_evidence") or []]

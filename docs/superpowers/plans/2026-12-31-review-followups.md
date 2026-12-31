@@ -17,9 +17,9 @@ self-hits at 100% identity, the best case;** no divergent genome was examined lo
 
 | Step | Work | Changes calls? | Where | Done when |
 |---|---|---|---|---|
-| 1 | C4: shard-builder verdicts follow the call | no | here | **built** (this branch) |
-| 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **built** (PR #380); default-output change **accepted by the curator 2026-12-31** |
-| 3 | A, census and visual panel | no | HPCC | `scripts/locus_figure_census.py` run on the campaigns; `summary.tsv` and the 20-genome panel in the note |
+| 1 | C4: shard-builder verdicts follow the call | no | here | **merged** (PR #380) |
+| 2 | A, per-genome report | no (YAML, GFF3 unchanged) | here | **merged** (PR #380, `6724b5e`, 2026-12-31); default-output change accepted by the curator |
+| 3 | A, census and visual panel | no | HPCC | census **done 2026-12-31** (note, "Census"); long hit-only ignored genes **reviewed** (35; 3 *Diaporthe* MAT1-1-3 hits flagged for the curator); still to do: the 20-genome panel |
 | 4 | A, shards rebuilt and viewer | no | HPCC + here | shards with `format: 2` published; viewer already waits for them |
 | 5 | MAT1-1-3 profile (curation; with G) | no | db | profile, leave-one-genus-out, negatives |
 | 6 | B in `report` mode | no (scores written only) | HPCC | 510 + 313 scores reviewed |
@@ -111,8 +111,8 @@ The main figure draws what the call counts (`report/svg.py:hide_reason`):
     Dothideomycetes both-genes locus not classed homothallic; a yeast with silent cassettes; *Wallemia*; Tremellales;
     a split locus; an `undetermined` call; *A. fumigatus* A1163 (MAT1-1, with a MAT1-2-1 fragment that must stay
     drawn). PDF path included.
-  - Whether the v0.9.0 reports were written with the current `lost_to_for_call` filter (if not, `lost_to` there has
-    the shard problem of finding 9).
+  - ~~Whether the v0.9.0 reports were written with the current `lost_to_for_call` filter~~ **Measured 2026-12-31:**
+    yes; no `lost_to` gene of the called idiomorph in any MAT1-1/MAT1-2 call.
 - Release notes: `detect` writes `report.html` by default, so this changes a default output. CHANGELOG entry made.
 - Existing reports are not regenerated automatically; `matpredict report genome --run <dir>` regenerates one from its
   YAML. Reports under `datasets/reads/sketch_store/reports/` are markdown with their own figures and are not affected.
@@ -151,6 +151,21 @@ The main figure draws what the call counts (`report/svg.py:hide_reason`):
   `any_gene_unpolished`).
 - **Measured** (review). 302 + 58 resolved pairs are MAT1-1-1 against MAT1-2-1: unrelated domains overlapping, which
   suggests a fused or adjacent gene (three fused *Sclerotinia* loci are already recorded).
+
+### Is an Ascomycota HMM needed? (measured 2026-12-31, published shards, 20,844 Ascomycota loci)
+
+- **Not for the idiomorph call.** MAT1-1-1 (alpha box) has no MAT1-2 counterpart, and it carries the call: 5,837 of
+  6,074 MAT1-1 calls (96%) have a modelled MAT1-1-1; 5,667 of 6,045 MAT1-2 calls (94%) have a modelled MAT1-2-1 and
+  no MAT1-1-1 or MAT1-1-3. Calls that rest on the HMG genes alone: about 120 MAT1-1 calls (60 MAT1-1-3 only; 54 with
+  a MAT1-2-1 model and no MAT1-1-1) and 6 `undetermined` loci.
+- **Yes for naming the HMG gene.** Overlapping MAT1-2-1/MAT1-1-3 pairs are decided by identity with a median gap of 8
+  points (420 of 740 under 10). Inside MAT1-1 calls, identity picks MAT1-2-1 over MAT1-1-3 in 484 of 659 pairs (73%);
+  the call stays MAT1-1 because the MAT1-1-1 vote overrules it. 1,271 MAT1-1 loci carry a MAT1-2-1 model and 47
+  MAT1-2 loci a MAT1-1-3 model: a wrong gene name in the table and the GFF3, and an input to the both-genes rule.
+  Some are real both-genes loci; how many is not known without the proteins.
+- Yeast MATA2/MATALPHA2 pairs (median gap 2 points) are active against silent cassettes, not a profile question.
+- **First measurement (HPCC, before step 5):** score the HMG models of those 1,271 + 47 loci on the existing MAT1-2-1
+  HMG profile (calibration: ≥ 120 bits MAT1-2-1, ≤ 101 MAT1-1-3) to count mislabels against real both-genes loci.
 
 ### Prerequisite (step 5, curation)
 

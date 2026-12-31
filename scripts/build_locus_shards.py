@@ -103,15 +103,24 @@ def locus_row(l):
     # ignored as a weak hit to the other idiomorph's gene (`confidence_ignored_genes`) gets ["X", "", "not_counted", ""]. A
     # modelled gene on the ignore list gets no X, and nothing on a `homothallic_candidate` or `undetermined` call does
     # (the pipeline can keep an ignore list after reclassing a call homothallic; #381).
+    # A hit that is both `lost_to` and on the ignore list is left out by the report either way: as set aside when it
+    # overlaps its winner, otherwise as not counted. The viewer draws an L that does not overlap its winner, so such a
+    # hit gets the X (370 hits in 369 v0.9.0 loci were drawn on the site and left out of the report; #382).
     ignored = set(l.get("confidence_ignored_genes") or [])
-    for i, g in enumerate(l.get("gene_evidence") or []):
-        if i in verdict:
-            continue
-        if g.get("lost_to"):
-            verdict[i] = ["L", g["lost_to"], "", ""]
-        elif (g.get("gene") in ignored and not str(g.get("status") or "").startswith("polished")
-              and l.get("locus_class") != "homothallic_candidate" and l.get("idiomorph") not in (None, "", "undetermined")):
+    evidence = l.get("gene_evidence") or []
+    one_sided = l.get("locus_class") != "homothallic_candidate" and l.get("idiomorph") not in (None, "", "undetermined")
+
+    def overlaps_winner(g):
+        return any(o.get("gene") == g["lost_to"] and not o.get("lost_to") and o.get("contig") == g.get("contig")
+                   and min(o["end"], g["end"]) >= max(o["start"], g["start"]) for o in evidence)
+
+    for i, g in enumerate(evidence):
+        not_counted = (one_sided and g.get("gene") in ignored
+                       and not str(g.get("status") or "").startswith("polished"))
+        if not_counted and (not g.get("lost_to") or not overlaps_winner(g)):
             verdict[i] = ["X", "", "not_counted", ""]
+        elif i not in verdict and g.get("lost_to"):
+            verdict[i] = ["L", g["lost_to"], "", ""]
     genes = [[g["gene"], g["start"], g["end"], g["strand"], g["role"], g["status"]] + ([verdict[i]] if i in verdict else [])
              for i, g in enumerate(l.get("gene_evidence") or [])]
     return [l["contig"], l["start"], l["end"], l.get("idiomorph") or "undetermined", l.get("confidence") or "", l.get("locus_class") or "", genes]

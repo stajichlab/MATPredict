@@ -478,3 +478,49 @@ def test_no_not_counted_mark_on_a_homothallic_candidate():
                  confidence_ignored_genes=["MAT1-2-1"], gene_evidence=[
         dict(gene="MAT1-2-1", start=70, end=80, strand="+", role="core_MAT", status="unpolished", lost_to=None)])
     assert len(bls.locus_row(locus)[6][0]) == 6
+
+
+def test_a_lost_to_hit_on_the_ignore_list_away_from_its_winner_is_not_counted():
+    """#382: the report leaves such a hit out as not_counted; an L would make the viewer draw it (it does not overlap
+    its winner). Example in v0.9.0: MAT1-1-3 in GCA_023703485.1. A modelled one stays L (the report draws it)."""
+    bls = _load("build_locus_shards")
+    locus = dict(contig="c1", start=1, end=99, idiomorph="MAT1-2", confidence="high", locus_class="mat_locus",
+                 confidence_ignored_genes=["MAT1-1-3"], gene_evidence=[
+        dict(gene="MAT1-2-1", contig="c1", start=10, end=40, strand="+", role="core_MAT", status="polished_agree", lost_to=None),
+        dict(gene="MAT1-1-3", contig="c1", start=60, end=70, strand="+", role="core_MAT", status="unpolished", lost_to="MAT1-2-1"),
+        dict(gene="MAT1-1-3", contig="c1", start=80, end=95, strand="+", role="core_MAT", status="polished_single", lost_to="MAT1-2-1")])
+    genes = bls.locus_row(locus)[6]
+    assert genes[1][6] == ["X", "", "not_counted", ""]
+    assert genes[2][6][0] == "L"
+
+
+def test_the_viewer_rule_on_shard_rows_leaves_out_exactly_what_the_report_leaves_out():
+    """Parity of scripts/build_locus_shards.py with report/svg.py:hide_reason, using the viewer's rule
+    (web/intro/locus-view.js: X is left out; L is left out when it overlaps a winner that is not L, on a call with
+    one idiomorph)."""
+    from MATPredict.report.svg import hide_reason
+    bls = _load("build_locus_shards")
+
+    def g(name, s, e, status="unpolished", lost_to=None):
+        return dict(gene=name, contig="c1", start=s, end=e, strand="+", role="core_MAT", status=status, lost_to=lost_to)
+
+    evidence = [g("MAT1-2-1", 10, 40, "polished_agree"), g("MAT1-1-3", 20, 30, lost_to="MAT1-2-1"),
+                g("MAT1-1-3", 60, 70, lost_to="MAT1-2-1"), g("MAT1-1-1", 75, 80),
+                g("MAT1-1-1", 82, 90, "polished_single"), g("MAT1-1-2", 92, 95, lost_to="MAT1-2-1")]
+    for locus_class, idiomorph in (("mat_locus", "MAT1-2"), ("homothallic_candidate", "undetermined"),
+                                   ("mat_locus", "undetermined")):
+        call = dict(contig="c1", start=1, end=99, idiomorph=idiomorph, confidence="high", locus_class=locus_class,
+                    confidence_ignored_genes=["MAT1-1-3", "MAT1-1-1"], gene_evidence=evidence)
+        rows = bls.locus_row(call)[6]
+
+        def viewer_hides(r):
+            v = r[6] if len(r) > 6 else None
+            if not v:
+                return False
+            if v[0] == "X":
+                return True
+            return (v[0] == "L" and idiomorph != "undetermined"
+                    and any(o[0] == v[1] and not (len(o) > 6 and o[6][0] == "L")
+                            and min(o[2], r[2]) >= max(o[1], r[1]) for o in rows))
+
+        assert [viewer_hides(r) for r in rows] == [bool(hide_reason(e, call)) for e in evidence], locus_class

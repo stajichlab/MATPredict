@@ -12,7 +12,11 @@ from datetime import datetime, timezone
 from html import escape
 
 from MATPredict.detect.provenance import running_version
-from MATPredict.report.svg import figure_keys, locus_svg
+from MATPredict.report.svg import NOT_COUNTED, SET_ASIDE, drawn_genes, figure_keys, hidden_genes, locus_svg
+
+#: Bumped when a rendering change makes report.html differ for the same YAML. 2: locus figures draw what the call
+#: counts (docs/notes/2026-12-31_locus-figure-semantics.md).
+REPORT_FORMAT = 2
 
 _CONF_RANK = {"high": 3, "medium": 2, "low": 1}
 
@@ -181,10 +185,10 @@ def _ignored(call: dict) -> set[str]:
 # ---------------------------------------------------------------- result
 
 def _gene_order(call: dict) -> str:
-    """Genes on the call's main contig, left to right; core genes in bold, ignored cross-hits left out."""
-    ign = _ignored(call)
-    genes = sorted((g for g in call.get("gene_evidence") or []
-                    if g.get("contig") == call.get("contig") and g.get("gene") not in ign),
+    """Genes on the call's main contig, left to right; core genes in bold. The figure's genes (`drawn_genes`), less any
+    gene set aside in a resolved pair, so the sentence and the figure agree."""
+    genes = sorted((g for g in drawn_genes(call)
+                    if g.get("contig") == call.get("contig") and not g.get("lost_to")),
                    key=lambda g: g.get("start") or 0)
     seen: list[str] = []
     for g in genes:
@@ -462,8 +466,8 @@ def _legend(keys: set[str]) -> str:
         ("r-var", '<span class="swatch r-var"></span>variable flank'),
         ("r-other", '<span class="swatch r-other"></span>other gene'),
         ("s-model", '<span class="key key-model"></span>gene model'),
-        ("s-disagree", '<span class="key key-disagree"></span>tools disagree'),
-        ("alt", '<span class="key key-alt"></span>alternate model'),
+        ("s-disagree", '<span class="key key-disagree"></span>structure differs between tools'),
+        ("alt", '<span class="key key-alt"></span>other tool\'s model'),
         ("s-hit", '<span class="key key-hit"></span>search hit only'),
     ]
     if not keys & {"s-disagree", "s-hit"}:
@@ -473,13 +477,32 @@ def _legend(keys: set[str]) -> str:
     return f'<ul class="legend" aria-label="Figure legend">{lis}</ul>'
 
 
+def _hidden_note(i: int, call: dict, contigs: list[str], label: str) -> str:
+    """What the figure leaves out, by reason, and a closed panel that draws every gene (the left-out ones muted)."""
+    parts = []
+    nc, sa = hidden_genes(call, NOT_COUNTED), hidden_genes(call, SET_ASIDE)
+    if nc:
+        parts.append(f"search hits with no model to the other idiomorph's genes, which the call does not count: "
+                     f"{e(', '.join(nc))}")
+    if sa:
+        winners = {g.get("gene"): g.get("lost_to") for g in call.get("gene_evidence") or [] if g.get("gene") in sa}
+        parts.append("set aside in favour of the overlapping gene: "
+                     + ", ".join(f"{e(n)} (for {e(winners.get(n))})" for n in sa))
+    full = "".join(f'<div class="fig-scroll">{locus_svg(call, c, f"fig{i}-{j}-all", label, show_all=True)}</div>'
+                   for j, c in enumerate(contigs))
+    return (f'<p class="fig-note small muted">Not drawn: {"; ".join(parts)}. The gene table lists them.</p>'
+            f'<details class="fig-all"><summary class="small">Show the figure with these hits</summary>{full}</details>')
+
+
 def _locus_card(i: int, call: dict, show_family: bool) -> str:
     name, phylum = family_parts(call.get("family"))
     span = (call.get("end") or 0) - (call.get("start") or 0) + 1
+    # Every contig of the call keeps its figure: a segment whose genes are all left out still shows its bracket and
+    # contig end.
     contigs: list[str] = []
-    for g in call.get("gene_evidence") or []:
-        if g.get("contig") and g["contig"] not in contigs:
-            contigs.append(g["contig"])
+    for c in ([s.get("contig") for s in call.get("segments") or []] + [g.get("contig") for g in drawn_genes(call)]):
+        if c and c not in contigs:
+            contigs.append(c)
     if not contigs:
         contigs = [call.get("contig")]
     label = f"{call.get('idiomorph')} locus"
@@ -489,6 +512,8 @@ def _locus_card(i: int, call: dict, show_family: bool) -> str:
         figs.append(f'<figure class="fig"><div class="fig-scroll">{locus_svg(call, contig, f"fig{i}-{j}", label)}</div>'
                     f'<figcaption>Gene order on <span class="mono">{wbr(contig)}</span>{part}.'
                     '<span class="scroll-hint"> Scroll sideways to see the whole figure.</span></figcaption></figure>')
+    if hidden_genes(call):
+        figs.append(_hidden_note(i, call, contigs, label))
     edge = [s.get("contig_edge_distance") for s in call.get("segments") or [] if s.get("contig_edge_distance") is not None]
     flags = "".join(f'<li class="{lvl}">{e(text)}</li>' for lvl, text in _flags(call))
     n_hits = len(call.get("gene_evidence") or [])
@@ -518,7 +543,7 @@ def _locus_card(i: int, call: dict, show_family: bool) -> str:
     if call.get("idiomorph_class") and call.get("idiomorph_class") != call.get("idiomorph"):
         facts.insert(1, ("Cross-lineage class", e(call.get("idiomorph_class"))))
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
-    keys = figure_keys(call.get("gene_evidence") or [])
+    keys = figure_keys(drawn_genes(call))
     return f'''
 <section class="card locus" id="locus-{i}" aria-labelledby="locus-{i}-h">
   <div class="locus-top">
@@ -678,8 +703,11 @@ def _glossary(has_calls: bool) -> str:
                                   "was found, or the locus is split (one step down)."),
             ("Low confidence", "A single isolated gene hit, or no core MAT gene."),
             ("Model status", "Gene model: the reference protein was aligned to the genome to build the gene "
-                             "(exonerate, miniprot). Models differ: the two tools disagree on the structure; the "
-                             "alternate model is shown. Hit only: a search hit with no model, weaker evidence."),
+                             "(exonerate, miniprot). Models differ: the two tools agree on the gene but not on its exons; "
+                             "the figure draws the chosen model with a dark outline and the other tool's model as a thin "
+                             "bar under it. Hit only: a search hit with no model, weaker evidence, drawn with a dashed "
+                             "outline. The figure leaves out the hits the call does not count (weak hits to the other "
+                             "idiomorph's genes, and the losing half of an overlapping pair); the gene table lists them."),
             ("Identity", "Percent amino-acid identity between the gene (or hit) and the closest reference protein."),
             ("Reference record", "The curated database record whose protein matched best. Each record's metadata "
                                  "cites the publication or deposit it comes from."),
@@ -810,12 +838,14 @@ def render_genome_report(doc: dict, *, sample: str | None = None, sample_from_fo
 </main>
 <footer class="foot">{e(sample)} · MATPredict mating-type report</footer>'''
     if print_mode:
-        body = body.replace("<details>", "<details open>")
+        # A PDF cannot be clicked, so the figure with the left-out hits is printed too.
+        body = body.replace("<details>", "<details open>").replace('<details class="fig-all">', '<details class="fig-all" open>')
     title = f"{sample} – MATPredict report"
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
         f"<meta name=\"generator\" content=\"MATPredict {e(running_version())}\">"
+        f"<meta name=\"matpredict-report-format\" content=\"{REPORT_FORMAT}\">"
         f"<title>{e(title)}</title><style>{_css(sample)}</style></head>"
         f"<body>{body}<script>{_JS}</script></body></html>\n"
     )
@@ -943,7 +973,7 @@ figcaption{font-size:12px;color:var(--muted);margin-top:2px}
 .swatch.r-var{background:var(--surface);border:2px solid var(--flank)}
 .key{display:inline-block;width:22px;height:11px;border-radius:2px;flex:none}
 .key-model{background:var(--surface);border:1.5px solid var(--ink-2)}
-.key-disagree{background:var(--other);border:1.5px dashed var(--ink)}
+.key-disagree{background:var(--other);border:1.5px solid var(--ink)}
 .key-alt{height:3px;background:var(--ink-2)}
 .key-hit{border:1.5px dotted var(--ink-2);background:var(--line)}
 .facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0}

@@ -18,6 +18,12 @@ Rules for any agent (or person) working in this repository. They are short on pu
 - Freeze each full run: a worktree at a commit (`run-<sha>`), a frozen copy of `db/`, and the result folders recorded in memory or a note.
 - Never use bare `git stash`; the stash is shared across worktrees.
 
+## Plans
+
+- **A change that spans more than one PR, or any new detector rule, starts as a plan** in `docs/superpowers/plans/<YYYY-MM-DD>-<topic>.md`. Each finding says how it is known (measured, with its file or run; read, with its path; or inferred) and each change says whether it changes calls, how it is accepted and what the curator must decide.
+- **A plan is reviewed before it is built** by a reviewer that did not write it (for example a Fable session given the plan and this file). The review and a response to each point are saved beside the plan as `<plan>.review.md`.
+- The open plan is [`2026-12-31-review-followups.md`](docs/superpowers/plans/2026-12-31-review-followups.md) (figure semantics, Ascomycota profile resolution, tests, reads regression set, browser parity, gene-model tracks, reference tooling). Mark a workstream done there when its PR merges.
+
 ## HPCC practice
 
 - Over SSH use a login shell (`bash -l`), or `sbatch`/`squeue` are not on the PATH. Prefer short commands; long ones go to the background.
@@ -52,4 +58,5 @@ The suite must pass before a PR is opened. Report failures with their output; do
 - Say plainly when a result is not verified. Retract a wrong claim where it was made.
 - Dates are absolute (`2026-11-07`), not relative.
 - **Archive every report in the repo as markdown, so GitHub is how it is shared.** A report is `report.md` with each figure embedded as a PNG that links to its PDF (`figures/`), plus the tables behind it (`tables/`), under `datasets/reads/sketch_store/reports/<species>/<topic>/`. Every figure and table names its source file, job id and commit. Generate it on the HPCC from one JSON, so a page and the markdown show the same numbers. Example: [`reports/aspergillus_fumigatus/starship/report.md`](datasets/reads/sketch_store/reports/aspergillus_fumigatus/starship/report.md) (builders `starship_report_data.py` and `starship_report_md.py`; the README in that folder says how to regenerate).
+- **Locus figures draw what the call counts.** A dashed outline means only "search hit, no gene model". A figure may leave out evidence only if it names what it left out and the full picture stays one click away; it never leaves out a gene with a model (rules: `report/svg.py:hide_reason`). Every gene stays in the gene table and the YAML. The renderers (`src/MATPredict/report/svg.py`, `web/intro/locus-view.js`, `web/spike/page/app.mjs`) keep one encoding: change them together, or say which one is left behind. A change that makes `report.html` differ for the same YAML bumps `REPORT_FORMAT` in `report/html.py`. See `docs/notes/2026-12-31_locus-figure-semantics.md`.
 - **Local (Population_Genomics) isolates are counted, never named, in anything committed.** Tables that list isolates carry public isolates only. A private page may name them; keep it private.

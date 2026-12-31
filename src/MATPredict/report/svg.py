@@ -11,9 +11,19 @@ Encoding (the page's legend shows only the keys a figure uses):
   survive greyscale printing: core MAT dark orange and drawn taller,
   conserved flank mid blue, variable flank white with a blue outline, other
   grey;
-- outline = model status: solid (a gene model), dashed dark outline (the two
-  modelling tools disagree; the alternate model is a thin bar under the
-  gene), pale fill with a dashed outline (a search hit only, no model);
+- outline = model status: solid (a gene model), solid dark outline with a
+  thin bar under the gene (the two modelling tools disagree on the structure;
+  the bar is the other tool's model), pale fill with a dashed outline (a
+  search hit only, no model). A dashed outline means only that: weak evidence;
+- the main figure draws what the call counts (`hide_reason`): it leaves out
+  (a) a search hit with no model that the tier ignores as a weak, clearly
+  separated hit to the other idiomorph's gene (`confidence_ignored_genes`, a
+  curator-ruled pipeline decision), and (b) the losing half of a resolved pair
+  (`lost_to`) where it overlaps the gene it lost to, on a call with a single
+  idiomorph. A gene with a model is never left out by (a); nothing is left out
+  by (b) on an `undetermined` call. The page names what was left out and can
+  draw it (`show_all=True`, muted). Every gene stays in the gene table and the
+  YAML report; the GFF3 already omits `lost_to` genes;
 - arrowhead = strand; blocks joined by a line = exons and introns;
 - a bracket under the axis = the reported locus; a cap or an arrow at the
   axis end = where the contig ends.
@@ -104,6 +114,67 @@ def contig_end(segment: dict) -> tuple[str, int] | None:
     return "right", int(segment["end"]) + int(d)
 
 
+NOT_COUNTED = "not_counted"
+SET_ASIDE = "set_aside"
+
+
+def _modelled(gene: dict) -> bool:
+    return str(gene.get("status") or "").startswith("polished")
+
+
+def _overlaps(a: dict, b: dict) -> bool:
+    return (a.get("contig") == b.get("contig") and a.get("start") is not None and b.get("start") is not None
+            and min(a["end"], b["end"]) >= max(a["start"], b["start"]))
+
+
+def hide_reason(gene: dict, call: dict) -> str | None:
+    """Why the main figure leaves `gene` out, or None when it is drawn.
+
+    * `set_aside`: the gene lost an overlapping-pair resolution (`lost_to`) to a gene it overlaps, and the call has
+      a single idiomorph. `lost_to` is set per gene name, so a loser elsewhere in the locus is drawn (its label says
+      what it was set aside for); on an `undetermined` call both halves are drawn.
+    * `not_counted`: a search hit with NO model that the tier ignores as a weak, clearly separated hit to the other
+      idiomorph's gene (`confidence_ignored_genes`). A modelled gene is never hidden this way.
+    Calls are unchanged; only the picture follows them."""
+    winner = gene.get("lost_to")
+    if winner and call.get("idiomorph") not in (None, "", "undetermined"):
+        if any(g.get("gene") == winner and not g.get("lost_to") and _overlaps(gene, g)
+               for g in call.get("gene_evidence") or []):
+            return SET_ASIDE
+    if gene.get("gene") in set(call.get("confidence_ignored_genes") or []) and not _modelled(gene):
+        return NOT_COUNTED
+    return None
+
+
+def label_text(gene: dict, call: dict) -> str:
+    """The figure label: the gene name, plus why it does not count when it is drawn muted."""
+    hidden, name = hide_reason(gene, call), str(gene.get("gene"))
+    if hidden == NOT_COUNTED:
+        return name + " (not counted)"
+    if hidden == SET_ASIDE or gene.get("lost_to"):
+        return f"{name} (set aside for {gene['lost_to']})"
+    return name
+
+
+def is_drawn(gene: dict, call: dict) -> bool:
+    return hide_reason(gene, call) is None
+
+
+def drawn_genes(call: dict) -> list[dict]:
+    """The call's gene evidence that the main figure draws (see `hide_reason`)."""
+    return [g for g in (call.get("gene_evidence") or []) if is_drawn(g, call)]
+
+
+def hidden_genes(call: dict, reason: str | None = None) -> list[str]:
+    """Names of the genes the main figure leaves out (for one reason, or any), first-seen order, no repeats."""
+    out: list[str] = []
+    for g in call.get("gene_evidence") or []:
+        why = hide_reason(g, call)
+        if why and (reason is None or why == reason) and g.get("gene") not in out:
+            out.append(str(g.get("gene")))
+    return out
+
+
 def figure_keys(genes: list[dict]) -> set[str]:
     """Legend keys this figure uses: role classes, status classes, 'alt'."""
     keys: set[str] = set()
@@ -116,9 +187,10 @@ def figure_keys(genes: list[dict]) -> set[str]:
     return keys
 
 
-def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
-    """SVG of the genes of `call` on `contig` (one figure per contig of a split locus)."""
-    genes = [g for g in (call.get("gene_evidence") or []) if g.get("contig") == contig
+def locus_svg(call: dict, contig: str, fig_id: str, label: str, show_all: bool = False) -> str:
+    """SVG of the genes of `call` on `contig` (one figure per contig of a split locus). With `show_all`, the genes
+    `hide_reason` leaves out are drawn too, muted, with the reason in their label."""
+    genes = [g for g in (call.get("gene_evidence") or []) if (show_all or is_drawn(g, call)) and g.get("contig") == contig
              and g.get("start") is not None and g.get("end") is not None]
     segs = [s for s in (call.get("segments") or []) if s.get("contig") == contig]
     lo_bp = min([g["start"] for g in genes] + [s["start"] for s in segs] or [call["start"]])
@@ -140,10 +212,10 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
     extents, modelled = [], []
     for g in genes:
         x0, x1 = x(g["start"]), x(g["end"])
-        half = (len(str(g["gene"])) * CHAR_PX + 4) / 2
+        half = (len(label_text(g, call)) * CHAR_PX + 4) / 2
         c = (x0 + x1) / 2
         extents.append((min(x0, c - half), max(x1, c + half)))
-        modelled.append(status_class(g) != "s-hit")
+        modelled.append(status_class(g) != "s-hit" and is_drawn(g, call))
     lanes = assign_lanes(extents, modelled)
     n_lanes = max(lanes, default=0) + 1
     height = TRACK_TOP + n_lanes * (LANE_H + LABEL_H) - LABEL_H + 10
@@ -199,8 +271,7 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
 
     for g, lane in zip(genes, lanes):
         rc, sc = role_class(g.get("role")), status_class(g)
-        # The losing half of a resolved pair (`lost_to`) is drawn muted and non-bold.
-        lost = bool(g.get("lost_to"))
+        hidden = hide_reason(g, call)
         h = CORE_H if rc == "r-core" else GENE_H
         mid = TRACK_TOP + lane * (LANE_H + LABEL_H) + LABEL_H + CORE_H / 2
         top = mid - h / 2
@@ -208,17 +279,20 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
         minus = g.get("strand") == "-"
         tip = min(8.0, max(3.0, (x1 - x0) * 0.3))
         fill, stroke = ROLE_FILL[rc], ROLE_STROKE[rc]
-        if lost:
+        if hidden:
             paint = f'fill="{MUTED}" fill-opacity="0.2" stroke="{MUTED}" stroke-width="1" stroke-dasharray="2 2"'
         elif sc == "s-hit":
             paint = f'fill="{stroke}" fill-opacity="0.3" stroke="{stroke}" stroke-width="1.5" stroke-dasharray="3 2"'
         elif sc == "s-disagree":
-            paint = f'fill="{fill}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="4 2"'
+            paint = f'fill="{fill}" stroke="{INK}" stroke-width="1.5"'
         else:
             paint = f'fill="{fill}" stroke="{stroke}" stroke-width="{2 if rc == "r-var" else 1.2}"'
         tooltip = (f"{g['gene']}: {_ROLE_WORDS.get(g.get('role'), 'other gene')}, {g['start']:,}–{g['end']:,} "
                    f"({g.get('strand') or '?'}), identity {g.get('identity')}%, {_STATUS_WORDS.get(sc)}")
-        parts.append(f'<g class="gene {rc} {sc}"><title>{escape(tooltip)}</title>')
+        if hidden:
+            tooltip += "; " + ("set aside for the overlapping " + str(g["lost_to"]) if hidden == SET_ASIDE
+                               else "weak hit to the other idiomorph's gene, not counted by the call")
+        parts.append(f'<g class="gene {rc} {sc}{" hidden-gene" if hidden else ""}"><title>{escape(tooltip)}</title>')
         parts.append(f'<line class="intron" x1="{x0:.1f}" y1="{mid:.1f}" x2="{x1:.1f}" y2="{mid:.1f}" '
                      f'stroke="{INK_2}" stroke-width="1"/>')
         exons = _exons(g)
@@ -243,10 +317,9 @@ def locus_svg(call: dict, contig: str, fig_id: str, label: str) -> str:
             lx, anchor = min(x1, WIDTH - 2.0), "end"
         style = (f'fill="{INK_2}" font-style="italic"' if sc == "s-hit"
                  else f'fill="{INK}" font-weight="{700 if rc == "r-core" else 600}"')
-        label = escape(str(g["gene"]))
-        if lost:
+        label = escape(label_text(g, call))
+        if hidden or g.get("lost_to"):
             style = f'fill="{MUTED}" font-weight="400"'
-            label += f" (lost to {escape(str(g['lost_to']))})"
         parts.append(f'<text class="gene-label" x="{lx:.1f}" y="{top - 4:.1f}" text-anchor="{anchor}" '
                      f'font-size="12" {FONT} {style}>{label}</text>')
         alt = g.get("alternate_model")

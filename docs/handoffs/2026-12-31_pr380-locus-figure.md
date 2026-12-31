@@ -109,6 +109,12 @@ Check species and the hit position relative to the MAT1-2 locus. If those specie
 both-genes loci the `homothallic_candidate` gates missed: write it up as a finding for workstream B/G, do not
 change detection in this PR.
 
+### 2b. HMG-gene labels (measurement only; plan B, "Is an Ascomycota HMM needed?")
+
+Score the HMG-box gene models (MAT1-2-1 in the 1,271 MAT1-1 loci, MAT1-1-3 in the 47 MAT1-2 loci) on
+`db/Ascomycota/classifiers/MAT_core/MAT1-2-1.hmm` with pyhmmer; ≥ 120 bits reads as MAT1-2-1, ≤ 101 as MAT1-1-3
+(`detect/homothallic.py` CALIBRATION). Report counts per class and order; no code change in this PR.
+
 ### 3. After merge (not in this PR)
 
 - Rebuild the site shards with `scripts/build_locus_shards.py` from the release tarballs (they become format 2, and

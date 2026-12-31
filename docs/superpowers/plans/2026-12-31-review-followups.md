@@ -152,6 +152,21 @@ The main figure draws what the call counts (`report/svg.py:hide_reason`):
 - **Measured** (review). 302 + 58 resolved pairs are MAT1-1-1 against MAT1-2-1: unrelated domains overlapping, which
   suggests a fused or adjacent gene (three fused *Sclerotinia* loci are already recorded).
 
+### Is an Ascomycota HMM needed? (measured 2026-12-31, published shards, 20,844 Ascomycota loci)
+
+- **Not for the idiomorph call.** MAT1-1-1 (alpha box) has no MAT1-2 counterpart, and it carries the call: 5,837 of
+  6,074 MAT1-1 calls (96%) have a modelled MAT1-1-1; 5,667 of 6,045 MAT1-2 calls (94%) have a modelled MAT1-2-1 and
+  no MAT1-1-1 or MAT1-1-3. Calls that rest on the HMG genes alone: about 120 MAT1-1 calls (60 MAT1-1-3 only; 54 with
+  a MAT1-2-1 model and no MAT1-1-1) and 6 `undetermined` loci.
+- **Yes for naming the HMG gene.** Overlapping MAT1-2-1/MAT1-1-3 pairs are decided by identity with a median gap of 8
+  points (420 of 740 under 10). Inside MAT1-1 calls, identity picks MAT1-2-1 over MAT1-1-3 in 484 of 659 pairs (73%);
+  the call stays MAT1-1 because the MAT1-1-1 vote overrules it. 1,271 MAT1-1 loci carry a MAT1-2-1 model and 47
+  MAT1-2 loci a MAT1-1-3 model: a wrong gene name in the table and the GFF3, and an input to the both-genes rule.
+  Some are real both-genes loci; how many is not known without the proteins.
+- Yeast MATA2/MATALPHA2 pairs (median gap 2 points) are active against silent cassettes, not a profile question.
+- **First measurement (HPCC, before step 5):** score the HMG models of those 1,271 + 47 loci on the existing MAT1-2-1
+  HMG profile (calibration: ≥ 120 bits MAT1-2-1, ≤ 101 MAT1-1-3) to count mislabels against real both-genes loci.
+
 ### Prerequisite (step 5, curation)
 
 A MAT1-1-3 HMG profile: more than 4 sequences, leave-one-genus-out calibration, non-MAT HMG paralog negatives (as

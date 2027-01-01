@@ -105,7 +105,7 @@ from MATPredict.detect.family_registry import (
     load_record_families,
     route,
 )
-from MATPredict.detect import confidence_cap, family_status, homothallic, margin_basis, partial_core, scope_label, single_region_cap, thin_vote, weak_coverage_noise, weak_flank_cap, weak_fragment_cap
+from MATPredict.detect import alpha_box_vote, confidence_cap, family_status, homothallic, margin_basis, partial_core, scope_label, single_region_cap, thin_vote, weak_coverage_noise, weak_flank_cap, weak_fragment_cap
 from MATPredict.detect import strong_single_gene as ssg
 from MATPredict.detect.idiomorph import (
     LOCUS_CLASS_MAT,
@@ -1421,6 +1421,7 @@ def _relaxed_results(
     supported_min_bitscore: float = DEFAULT_SUPPORTED_MIN_BITSCORE,
     record_lengths: dict[tuple[str, str], int] | None = None,
     partial_core_decide: Callable | None = None,
+    alpha_box_decide: Callable | None = None,
     genome_fasta: Path | None = None,
     genetic_code: int | None = None,
     contig_seq_cache: dict | None = None,
@@ -1495,6 +1496,12 @@ def _relaxed_results(
                         called = decision.idiomorph
                     elif decision.decision == partial_core.DECISION_UNDETERMINED:
                         called = "undetermined"
+            if alpha_box_decide is not None and verdict is None and called != "undetermined":  # `alpha_box_vote`, as in the strict path
+                note = alpha_box_decide(family, called, evidence)
+                if note is not None:
+                    if vote_note is not None:
+                        note["earlier_note"] = vote_note
+                    vote_note, called = note, note["idiomorph"]
             results.append(DetectionResult(
                 family_key=score.family_key,
                 contig=segments[0].contig,
@@ -2538,6 +2545,9 @@ def run_pipeline(
     weak_coverage_noise_policy: str = weak_coverage_noise.DEFAULT_WEAK_COVERAGE_NOISE_POLICY,
     out_of_scope_label_policy: str = scope_label.DEFAULT_OUT_OF_SCOPE_LABEL_POLICY,
     short_fragment_vote_policy: str = thin_vote.DEFAULT_SHORT_FRAGMENT_VOTE_POLICY,
+    #: `off` (default) or `require`: a locus with a complete HMG-box gene and no alpha box anywhere near it is not called for the
+    #: alpha-box idiomorph (`alpha_box_vote`, #392).
+    alpha_box_vote_policy: str = alpha_box_vote.DEFAULT_ALPHA_BOX_VOTE_POLICY,
     weak_flank_cap_policy: str = weak_flank_cap.DEFAULT_WEAK_FLANK_CAP_POLICY,
     single_region_cap_policy: str = single_region_cap.DEFAULT_SINGLE_REGION_CAP_POLICY,
     idiomorph_margin_policy: str = margin_basis.DEFAULT_IDIOMORPH_MARGIN_POLICY,
@@ -2800,6 +2810,7 @@ def run_pipeline(
     weak_coverage_noise.check_policy(weak_coverage_noise_policy)
     scope_label.check_policy(out_of_scope_label_policy)
     thin_vote.check_policy(short_fragment_vote_policy)
+    alpha_box_vote.check_policy(alpha_box_vote_policy)
     weak_flank_cap.check_policy(weak_flank_cap_policy)
     single_region_cap.check_policy(single_region_cap_policy)
     margin_basis.check_policy(idiomorph_margin_policy)
@@ -3360,6 +3371,24 @@ def run_pipeline(
         return partial_core.evaluate(vote, stats, profile_scores, companions=companions,
                                      companion_stats=companion_stats)
 
+    def _alpha_box_decision(family, called, evidence):
+        """`alpha_box_vote.decide` on this result's own models and window: the note of a changed call, or None."""
+        try:
+            if family.key not in core_profile_cache:
+                core_profile_cache[family.key] = partial_core.load_core_profiles(db_root, family)
+            clf = core_profile_cache[family.key]
+            if clf is None:
+                return None
+            return alpha_box_vote.note_for_evidence(
+                called, evidence, family, clf, genetic_code=genetic_code or 1,
+                translate=lambda span: _translate_model(genome_fasta, span, genetic_code or 1, contig_seq_cache),
+                contig_sequence=lambda contig: _contig_sequence(genome_fasta, contig, contig_seq_cache),
+                direct_model=lambda gene, window: polish_with_miniprot(
+                    genome_fasta, family, gene, reference_fasta, record_families, window, genetic_code=genetic_code))
+        except Exception as exc:  # noqa: BLE001 - a search that cannot run keeps the vote's call
+            logger.warning("alpha-box vote check failed (%s: %s); call left as voted", type(exc).__name__, exc)
+            return None
+
     def _homothallic_reclass(r):
         """`r` re-classed `homothallic_candidate` when `homothallic.evaluate` finds both complete genes."""
         family = families_by_key[r.family_key]
@@ -3457,6 +3486,23 @@ def run_pipeline(
             if note is not None:
                 vote_note = note
                 called_idiomorph = "undetermined"
+        # A complete HMG-box gene and no alpha box (`alpha_box_vote`, off by default, #392): not the alpha-box idiomorph.
+        if alpha_box_vote_policy == alpha_box_vote.POLICY_REQUIRE and verdict is None and called_idiomorph != "undetermined":
+            note = _alpha_box_decision(family, called_idiomorph, evidence)
+            if note is not None:
+                if vote_note is not None:
+                    note["earlier_note"] = vote_note
+                vote_note, called_idiomorph = note, note["idiomorph"]
+                # which half of a resolved pair is shown as lost depends on the call
+                lost_to = {
+                    (id(c), loser): winner
+                    for c in member_clusters
+                    for loser, winner in lost_to_for_call(
+                        family, called_idiomorph, idiomorph_events_by_cluster.get(id(c), ())).items()
+                }
+                evidence = _flag_internal_stops(
+                    _gene_evidence(member_clusters, score.family_key, polish_by, lost_to=lost_to, record_lengths=record_protein_lengths),
+                    genome_fasta, genetic_code or 1, contig_seq_cache)
         identities: dict[str, float | None] = {}
         for e in evidence:
             if e.identity is not None:
@@ -3498,7 +3544,7 @@ def run_pipeline(
             ignore_genes=tier_ignored,
         )
         rule_changed_call = vote_note is not None and vote_note["decision"] in (
-            partial_core.DECISION_FLIPPED, partial_core.DECISION_UNDETERMINED)
+            partial_core.DECISION_FLIPPED, partial_core.DECISION_UNDETERMINED, alpha_box_vote.DECISION)
         if rule_changed_call:
             tier = cap_at_medium(tier)  # a call that overrode the bitscore vote is never `high` (provisional)
         # The idiomorph calls behind this result, and the narrowest of them.
@@ -3787,6 +3833,7 @@ def run_pipeline(
             record_lengths=record_protein_lengths,
             partial_core_decide=(
                 _partial_core_decision if partial_core_policy == partial_core.POLICY_COVERAGE_PROFILE else None),
+            alpha_box_decide=_alpha_box_decision if alpha_box_vote_policy == alpha_box_vote.POLICY_REQUIRE else None,
             searchable_genes=searchable_genes,
             evidence_floor=evidence_floor,
             ambiguity_floor=ambiguity_floor,

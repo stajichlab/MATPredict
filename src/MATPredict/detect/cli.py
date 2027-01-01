@@ -11,6 +11,7 @@ from MATPredict.config import MatpredictConfig
 from MATPredict.detect.benchmark import run_benchmark
 from MATPredict.detect import confidence_cap as _confidence_cap, family_status as _family_status, strong_single_gene as _strong_single_gene
 from MATPredict.detect import report as _report
+from MATPredict.detect import alpha_box_vote as _alpha_box_vote
 from MATPredict.detect import fallback_search as _fallback_search, margin_basis as _margin_basis, scope_label as _scope_label, single_region_cap as _single_region_cap, thin_vote as _thin_vote, weak_coverage_noise as _weak_coverage_noise, weak_flank_cap as _weak_flank_cap, weak_fragment_cap as _weak_fragment_cap
 from MATPredict.detect.family_status import CROSS_FAMILY_POLICIES, DEFAULT_CROSS_FAMILY_POLICY
 from MATPredict.detect.fallback_search import DEFAULT_FALLBACK_AFTER_WITHHELD_POLICY, FALLBACK_AFTER_WITHHELD_POLICIES
@@ -305,6 +306,7 @@ def _cmd_detect(args: argparse.Namespace) -> int:
         weak_coverage_noise_policy=_weak_coverage_noise_policy_from_args(args),
         out_of_scope_label_policy=_out_of_scope_label_policy_from_args(args),
         short_fragment_vote_policy=_short_fragment_vote_policy_from_args(args),
+        alpha_box_vote_policy=_alpha_box_vote_policy_from_args(args),
         weak_flank_cap_policy=_weak_flank_cap_policy_from_args(args),
         single_region_cap_policy=_single_region_cap_policy_from_args(args),
         idiomorph_margin_policy=_idiomorph_margin_policy_from_args(args),
@@ -464,6 +466,7 @@ def _run_doc(args, config, routing, clock: RunClock) -> dict:
             "weak_coverage_noise_policy": _weak_coverage_noise_policy_from_args(args),
             "out_of_scope_label_policy": _out_of_scope_label_policy_from_args(args),
             "short_fragment_vote_policy": _short_fragment_vote_policy_from_args(args),
+            "alpha_box_vote_policy": _alpha_box_vote_policy_from_args(args),
             "weak_flank_cap_policy": _weak_flank_cap_policy_from_args(args),
             "withheld_detail_policy": _withheld_detail_policy_from_args(args),
             "single_region_cap_policy": _single_region_cap_policy_from_args(args),
@@ -518,6 +521,9 @@ def _out_of_scope_label_policy_from_args(args) -> str:
 def _short_fragment_vote_policy_from_args(args) -> str:
     """The short-fragment-vote policy for this run; an args object without the attribute (a test double) gets the default, `off`."""
     return getattr(args, "short_fragment_vote_policy", _thin_vote.DEFAULT_SHORT_FRAGMENT_VOTE_POLICY)
+def _alpha_box_vote_policy_from_args(args) -> str:
+    """The alpha-box-vote policy for this run; an args object without the attribute (a test double) gets the default, `off`."""
+    return getattr(args, "alpha_box_vote_policy", _alpha_box_vote.DEFAULT_ALPHA_BOX_VOTE_POLICY)
 def _withheld_detail_policy_from_args(args) -> str:
     """The withheld-detail policy for this run; an args object without the attribute (a test double) gets the default, `off`."""
     return getattr(args, "withheld_detail_policy", _report.DEFAULT_WITHHELD_DETAIL_POLICY)
@@ -920,6 +926,14 @@ def register_subcommands(subparsers: argparse._SubParsersAction) -> None:
         help="off: the best-bitscore idiomorph vote stands (default). undetermined: a vote won by less than the family's minimum margin "
              "(5 bits) while the best core gene covers < 60%% of its reference is reported `undetermined`; the vote's winner, margin "
              "and coverage go into `idiomorph_vote_note` (#138). The locus, coordinates and tier are not changed.",
+    )
+    detect.add_argument(
+        "--alpha-box-vote-policy", action=_PolicyFlag, choices=_alpha_box_vote.ALPHA_BOX_VOTE_POLICIES,
+        default=_alpha_box_vote.DEFAULT_ALPHA_BOX_VOTE_POLICY,
+        help="off: the best-bitscore idiomorph vote stands (default). require: a locus voted MAT1-1 that holds a complete MAT1-2-1 (190 aa or "
+             "more, 120 bits or more on the HMG-box profile) and no alpha box in its gene models, a direct miniprot search or the open "
+             "reading frames of the locus and 5 kb each side is reported MAT1-2, at `medium` at most; the vote's winner goes into "
+             "`idiomorph_vote_note` (#392). The locus, its coordinates and its genes are not changed.",
     )
     detect.add_argument(
         "--weak-flank-cap-policy", action=_PolicyFlag, choices=_weak_flank_cap.WEAK_FLANK_CAP_POLICIES,

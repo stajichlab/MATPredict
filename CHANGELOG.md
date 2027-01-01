@@ -7,6 +7,7 @@ release completed.
 ## [Unreleased]
 
 - `--alpha-box-vote-policy off|require` (#392; opt-in, default `off`, in no preset): a locus voted MAT1-1 that holds a complete MAT1-2-1 and no alpha box in its gene models, a direct miniprot search or its open reading frames is reported MAT1-2, at `medium` at most. The vote's winner is kept in `idiomorph_vote_note`. Accessory genes (MAT1-1-2, MAT1-1-4) and truncated MAT1-1-1 copies also occur in MAT1-2 strains, so they cannot define MAT1-1. The calls that change are listed in the pull request.
+- Site shards: a search hit with no model that both lost an overlapping pair (`lost_to`) and is on the call's ignore list, and does not overlap its winner, is now marked not counted (X) instead of set aside (L), so the site leaves out exactly what the report leaves out (#382: 370 hits in 369 v0.9.0 loci were drawn on the site only). A parity test checks the viewer rule on shard rows against `report/svg.py:hide_reason`. No call changes.
 
 - Tests: `web/intro/reads/grouping.test.mjs` expects the `not_typable` count that `summarize` has returned since #325, and checks it (#387). CI now runs the Node tests (`node` job in `tests.yml`, Node 22, 40 tests); none ran in CI before.
 

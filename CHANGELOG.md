@@ -6,6 +6,8 @@ release completed.
 
 ## [Unreleased]
 
+- Site shards: a search hit with no model that both lost an overlapping pair (`lost_to`) and is on the call's ignore list, and does not overlap its winner, is now marked not counted (X) instead of set aside (L), so the site leaves out exactly what the report leaves out (#382: 370 hits in 369 v0.9.0 loci were drawn on the site only). A parity test checks the viewer rule on shard rows against `report/svg.py:hide_reason`. No call changes.
+
 - Tests: `web/intro/reads/grouping.test.mjs` expects the `not_typable` count that `summarize` has returned since #325, and checks it (#387). CI now runs the Node tests (`node` job in `tests.yml`, Node 22, 40 tests); none ran in CI before.
 
 - **GFF3 output changes on `homothallic_candidate` calls** (#384; curator 2026-12-31): a gene model that lost an overlapping pair is now written to `detected_loci.gff3` with `lost_to=<winner>` (and gets its CDS with `--emit-cds-fasta`). Before, the GFF3 left out the MAT1-2-1 model of 508 of the 615 v0.9.0 Ascomycota candidates that have one. Other calls, search hits with no model, `detection_report.yaml` and every call are unchanged. The `.geneN` numbers in the `ID` attribute can shift at these loci.
